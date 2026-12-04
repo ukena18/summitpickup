@@ -1,0 +1,5 @@
+ADD YOUR PHOTOS HERE
+Drag JPG, JPEG, PNG, WebP, AVIF or GIF files into this folder. Subfolders are supported.
+Optional: name one image hero.jpg (or hero.png / hero.webp) to use it as the homepage cover.
+The Netlify build automatically creates gallery.json, or run Update-Photo-Gallery.cmd before deploying.
+Use only photos you have permission to publish. Resize very large images before uploading.
