@@ -32,3 +32,15 @@ main{padding-inline:clamp(12px,3vw,54px)}
 .waiver-card .home-primary{padding:9px 15px}.waiver-reminder a{color:#ecc09c}
 @media(max-width:800px){.home-hero{grid-template-columns:1fr}.home-hero-copy{max-width:none;padding:3px}.home-hero h1 br{display:none}.home-hero h1 em:before{content:" "}.home-mosaic{grid-template-rows:repeat(2,clamp(66px,14vw,100px))}.home-nav{flex-wrap:wrap}.home-nav button{min-width:auto}#home{grid-template-columns:1fr}.partner-strip{flex-direction:row;align-items:center;justify-content:flex-start}.home-actions{flex-direction:row}}
 @media(max-width:420px){.home-nav{gap:2px}.home-nav button{padding:8px;font-size:13px}.slide-controls{justify-content:center;gap:4px}.slide-controls button{padding:8px}.home-mosaic{gap:4px}}
+
+.slide-controls{gap:4px;align-items:center}
+.slide-controls button{display:inline-grid;place-items:center;width:30px;height:30px;padding:0;border-radius:50%;border:0;background:transparent;color:#ddc4ad}
+.slide-controls button:hover,.slide-controls button:focus-visible{background:#40332a;color:#fff1e3}
+#slideCount{font-size:11px;font-variant-numeric:tabular-nums;color:#c5b9ae}
+#slidePlay[data-playing="false"] svg:last-child,#slidePlay[data-playing="true"] svg:first-child{display:none}
+footer{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px}
+.footer-logo{width:100px;height:auto;border-radius:3px}
+.steps-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.steps-grid a{color:#ecc09c;text-underline-offset:3px}
+@media(max-width:900px){.steps-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.steps-grid{grid-template-columns:1fr}}

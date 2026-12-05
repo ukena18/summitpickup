@@ -55,15 +55,21 @@
       tile.onclick = () => { stop(); view(start + position); };
       board.append(tile);
     });
-    byId('slideCount').textContent = (start + 1) + '–' + (start + batch.length) + ' of ' + photos.length;
+    byId('slideCount').textContent = (start + 1) + '–' + (start + batch.length) + ' / ' + photos.length;
   }
-  function stop() { clearInterval(timer); timer = null; byId('slidePlay').textContent = 'Play'; }
+  function setPlaybackIcon(playing) {
+    const button = byId('slidePlay');
+    button.dataset.playing = String(playing);
+    button.title = playing ? 'Pause slideshow' : 'Play slideshow';
+    button.setAttribute('aria-label', button.title);
+  }
+  function stop() { clearInterval(timer); timer = null; setPlaybackIcon(false); }
   byId('slidePrev').onclick = () => { stop(); showSlide(-1); };
   byId('slideNext').onclick = () => { stop(); showSlide(1); };
   byId('slidePlay').onclick = () => {
     if (timer) return stop();
     timer = setInterval(() => showSlide(1), 5000);
-    byId('slidePlay').textContent = 'Pause';
+    setPlaybackIcon(true);
   };
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
   function openGallery() {
