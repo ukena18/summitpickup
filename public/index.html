@@ -47,41 +47,31 @@ dialog{background:#132735;border:1px solid #42616a;color:#e8f3f2;box-shadow:0 32
 .attendance-check{display:inline-flex;align-items:center;gap:8px;font-weight:600;color:#dbebed;margin:0;cursor:pointer}
 .attendance-check input{width:19px;height:19px;accent-color:#b7f56b;margin:0}
 @media(max-width:600px){.attendance-player{align-items:flex-start;flex-direction:column}.attendance-player .admin-actions{width:100%;flex-wrap:wrap}.attendance-player button{min-height:42px}.archive-card{padding:13px}}
-</style><link rel="stylesheet" href="/home.css"></head><body><header><div class="header-inner"><div class="site-brand"><h1>⚽ SUMMIT PICKUP FOOTY</h1><p>Frisco, Colorado · Community first. Soccer always.</p></div><nav class="home-nav" aria-label="Main navigation"><button id="homeTab" type="button" aria-current="page" onclick="tab('home')">Home</button><button id="gamesTab" type="button" onclick="tab('games')">Upcoming games</button></nav><button id="adminTab" class="organizer-cog" type="button" onclick="toggleOrganizer()" aria-label="Open organizer tools" title="Organizer tools" aria-pressed="false"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.83 1.83-.06-.06A1.7 1.7 0 0 0 16 18.4a1.7 1.7 0 0 0-1 .6c-.24.27-.37.63-.37 1v.5h-2.6V20a1.7 1.7 0 0 0-1.04-1.58 1.7 1.7 0 0 0-1.9.33l-.06.06-1.83-1.83.06-.06A1.7 1.7 0 0 0 7.6 15a1.7 1.7 0 0 0-1.58-1H5.5v-2.6H6a1.7 1.7 0 0 0 1.58-1.04 1.7 1.7 0 0 0-.33-1.9L7.2 8.4l1.83-1.83.06.06A1.7 1.7 0 0 0 11 6.3c.62-.26 1.03-.87 1.03-1.55V4.5h2.6V5a1.7 1.7 0 0 0 1.04 1.58 1.7 1.7 0 0 0 1.9-.33l.06-.06 1.83 1.83-.06.06A1.7 1.7 0 0 0 19.1 10a1.7 1.7 0 0 0 1.4 1.4h.5V14h-.5a1.7 1.7 0 0 0-1.1 1Z"/></svg></button></div></header><main><div id="message" role="status"></div><section id="home" class="footy-home" aria-labelledby="homeTitle">
+</style><link rel="stylesheet" href="/home.css"></head><body><header><div class="header-inner"><div class="site-brand"><img class="club-logo" src="/branding/summit-logo.jpg" alt="Summit County Pickup Soccer, Frisco, Colorado"></div><nav class="home-nav" aria-label="Main navigation"><button id="homeTab" type="button" aria-current="page" onclick="tab('home')">Home</button><button id="photosTab" type="button" onclick="tab('photos')">Photos</button><button id="gamesTab" type="button" onclick="tab('games')">Upcoming games</button></nav><button id="adminTab" class="organizer-cog" type="button" onclick="toggleOrganizer()" aria-label="Open organizer tools" title="Organizer tools" aria-pressed="false"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.83 1.83-.06-.06A1.7 1.7 0 0 0 16 18.4a1.7 1.7 0 0 0-1 .6c-.24.27-.37.63-.37 1v.5h-2.6V20a1.7 1.7 0 0 0-1.04-1.58 1.7 1.7 0 0 0-1.9.33l-.06.06-1.83-1.83.06-.06A1.7 1.7 0 0 0 7.6 15a1.7 1.7 0 0 0-1.58-1H5.5v-2.6H6a1.7 1.7 0 0 0 1.58-1.04 1.7 1.7 0 0 0-.33-1.9L7.2 8.4l1.83-1.83.06.06A1.7 1.7 0 0 0 11 6.3c.62-.26 1.03-.87 1.03-1.55V4.5h2.6V5a1.7 1.7 0 0 0 1.04 1.58 1.7 1.7 0 0 0 1.9-.33l.06-.06 1.83 1.83-.06.06A1.7 1.7 0 0 0 19.1 10a1.7 1.7 0 0 0 1.4 1.4h.5V14h-.5a1.7 1.7 0 0 0-1.1 1Z"/></svg></button></div></header><main><div id="message" role="status"></div><section id="home" class="footy-home" aria-labelledby="homeTitle">
   <div class="home-hero">
     <div class="hero-photo" id="heroPhoto" aria-hidden="true"></div>
     <div class="hero-scrim"></div>
     <div class="home-hero-copy">
       <span class="home-kicker"><span class="home-dot"></span> SUMMIT COUNTY · COLORADO</span>
-      <h1 id="homeTitle">Find your<br>people.<br><em>Play footy.</em></h1>
-      <p>More than a game. A welcoming community brought together by the beautiful game in the heart of the mountains.</p>
+      <h1 id="homeTitle">Pickup soccer<br>in <em>Frisco.</em></h1>
+      <p>Free pickup games for adults 18+ in Summit County.</p>
       <div class="home-actions">
         <button type="button" class="home-primary" onclick="tab('games')">Find a game <span aria-hidden="true">↗</span></button>
-        <a class="home-outline" href="#communityPhotos">Meet the community ↓</a>
+        <button class="home-outline" onclick="tab('photos')">All photos</button>
       </div>
     </div>
-    <span class="hero-caption">COMMUNITY FIRST. SOCCER ALWAYS.</span>
+    <div id="slideControls" class="slide-controls hide"><button id="slidePrev" aria-label="Previous slide">‹</button><span id="slideCount"></span><button id="slideNext" aria-label="Next slide">›</button><button id="slidePlay">Play</button></div>
   </div>
-  <div class="home-facts" aria-label="At a glance">
-    <div><span class="fact-icon">01</span><strong>Free to play</strong><small>Optional donations welcome</small></div>
-    <div><span class="fact-icon">02</span><strong>Adults 18+</strong><small>A community for adult players</small></div>
-    <div><span class="fact-icon">03</span><strong>Summit County</strong><small>Based in Frisco, Colorado</small></div>
-  </div>
-  <section class="home-intro">
-    <div><span class="home-eyebrow">OUR PURPOSE</span><h2>Good games.<br>Better connections.</h2></div>
-    <div><p>Summit Pickup Footy brings adults together through free, recreational soccer. Our mission is to build friendships, reduce loneliness, social isolation and stress, and support physical and mental well-being through regular opportunities to play.</p><p>We believe soccer can create a stronger sense of belonging, on and off the pitch. Our focus is Summit County, with room to grow, support the community and offer educational opportunities as volunteers and resources allow.</p></div>
-  </section>
-  <section id="communityPhotos" class="home-gallery-section" aria-labelledby="galleryTitle">
-    <div class="home-section-head"><div><span class="home-eyebrow">LIFE ON THE PITCH</span><h2 id="galleryTitle">The people make it.</h2><p>Game days, good company and moments from our community.</p></div><span id="photoCount" class="photo-count" aria-live="polite"></span></div>
-    <div id="galleryEmpty" class="gallery-empty"><span aria-hidden="true">⚽</span><h3>See you on the pitch.</h3><p>Community photos will appear here as our gallery grows.</p></div>
-    <div id="photoGrid" class="photo-grid"></div>
-    <button type="button" id="morePhotos" class="home-outline hide">Show more photos <span aria-hidden="true">↓</span></button>
-  </section>
-  <section class="waiver-card" aria-labelledby="waiver-title">
+  <div class="partner-strip"><span>Community partner</span><img src="/branding/building-hope.png" alt="Building Hope Summit County"></div><section class="waiver-card" aria-labelledby="waiver-title">
   <div><h2 id="waiver-title">Player waiver</h2><p>Before you play, read and sign the Summit Pickup Footy waiver. Open it on this device or scan the code with your phone.</p>
   <a class="home-primary" href="https://signathing.com/t/8EijTXbfhSDRkVYpzGQpnYW-" target="_blank" rel="noopener noreferrer">Sign the player waiver ↗</a></div>
   <img src="/player-waiver.png" width="164" height="164" alt="QR code for the player waiver on SignaThing">
-</section><section class="home-steps">
+</section><details class="about-footy"><summary>About Summit Pickup Footy &amp; how to join</summary><section class="home-intro">
+    <div><span class="home-eyebrow">OUR PURPOSE</span><h2>Good games.<br>Better connections.</h2></div>
+    <div><p>Summit Pickup Footy brings adults together through free, recreational soccer. Our mission is to build friendships, reduce loneliness, social isolation and stress, and support physical and mental well-being through regular opportunities to play.</p><p>We believe soccer can create a stronger sense of belonging, on and off the pitch. Our focus is Summit County, with room to grow, support the community and offer educational opportunities as volunteers and resources allow.</p></div>
+  </section>
+  
+  <section class="home-steps">
     <span class="home-eyebrow">JOIN THE GAME</span><h2>Three steps to kickoff.</h2>
     <div class="steps-grid">
       <article><span>01 /</span><h3>Find a game</h3><p>Check the live schedule for dates, times, locations and available spots.</p></article>
@@ -90,8 +80,14 @@ dialog{background:#132735;border:1px solid #42616a;color:#e8f3f2;box-shadow:0 32
     </div>
     <button type="button" class="home-primary" onclick="tab('games')">View upcoming games <span aria-hidden="true">↗</span></button>
   </section>
-  <section class="home-support"><div><span class="home-eyebrow">KEEP FOOTY GOING</span><h2>Built by community.</h2><p>Participation is free. Optional donations and volunteer support help make community soccer possible and keep it accessible.</p></div><div><span class="home-eyebrow">OUR ORGANIZERS</span><h3>Josh · Andre · Zach</h3><p>Community first. Soccer always.</p></div></section>
+  <section class="home-support"><div><span class="home-eyebrow">KEEP FOOTY GOING</span><h2>Built by community.</h2><p>Participation is free. Optional donations and volunteer support help make community soccer possible and keep it accessible.</p></div><div><span class="home-eyebrow">OUR ORGANIZERS</span><h3>Josh · Andre · Zach</h3><p>Community first. Soccer always.</p></div></section></details>
 </section>
+<section id="photos" class="home-gallery-section footy-home hide" aria-labelledby="galleryTitle">
+    <div class="home-section-head"><div><span class="home-eyebrow">LIFE ON THE PITCH</span><h2 id="galleryTitle">Community photos</h2><p>Game days, good company and moments from our community.</p></div><span id="photoCount" class="photo-count" aria-live="polite"></span></div>
+    <div id="galleryEmpty" class="gallery-empty"><span aria-hidden="true">⚽</span><h3>See you on the pitch.</h3><p>Community photos will appear here as our gallery grows.</p></div>
+    <div id="photoGrid" class="photo-grid"></div>
+    <button type="button" id="morePhotos" class="home-outline hide">Show more photos <span aria-hidden="true">↓</span></button>
+  </section>
 <dialog id="photoViewer" aria-label="Community photo viewer" class="photo-viewer">
   <button type="button" id="closePhoto" class="photo-close" aria-label="Close photo">×</button>
   <button type="button" id="prevPhoto" class="photo-prev" aria-label="Previous photo">‹</button>
@@ -105,7 +101,7 @@ dialog{background:#132735;border:1px solid #42616a;color:#e8f3f2;box-shadow:0 32
 const $=id=>document.getElementById(id), key='summit-soccer-identity';let identity;try{identity=JSON.parse(localStorage.getItem(key))}catch{}if(!identity?.id||!identity?.secret){identity={id:crypto.randomUUID(),secret:crypto.randomUUID()+crypto.randomUUID(),name:''};localStorage.setItem(key,JSON.stringify(identity))} $('playerName').value=identity.name||'';$('playerName').addEventListener('change',()=>{identity.name=$('playerName').value.trim();localStorage.setItem(key,JSON.stringify(identity))});
 const today=new Date();let sessions=[];const fmtDate=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 let organizerSecret='',editingId=null,registrationId=null,adminSessions=[];
-function toggleOrganizer(){tab($('admin').classList.contains('hide')?'admin':'games')}function tab(name){if(name==='admin'&&!organizerSecret){$('loginError').textContent='';$('loginDialog').showModal();return;}for(const n of ['home','games','admin'])$(''+n).classList.toggle('hide',n!==name);for(const n of ['home','games']){const b=$(n+'Tab');if(name===n)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}if(name!=='admin')window.scrollTo(0,0);const cog=$('adminTab');cog.classList.toggle('is-active',name==='admin');cog.setAttribute('aria-pressed',String(name==='admin'));cog.setAttribute('aria-label',name==='admin'?'Return to upcoming games':'Open organizer tools');cog.title=name==='admin'?'Back to games':'Organizer tools'}function message(s){$('message').textContent=s;window.scrollTo({top:0,behavior:'smooth'})}function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toggleOrganizer(){tab($('admin').classList.contains('hide')?'admin':'games')}function tab(name){if(name==='admin'&&!organizerSecret){$('loginError').textContent='';$('loginDialog').showModal();return;}for(const n of ['home','photos','games','admin'])$(''+n).classList.toggle('hide',n!==name);for(const n of ['home','photos','games']){const b=$(n+'Tab');if(name===n)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}document.dispatchEvent(new CustomEvent('pagechange',{detail:name}));if(name==='games')load(true);if(name!=='admin')window.scrollTo(0,0);const cog=$('adminTab');cog.classList.toggle('is-active',name==='admin');cog.setAttribute('aria-pressed',String(name==='admin'));cog.setAttribute('aria-label',name==='admin'?'Return to upcoming games':'Open organizer tools');cog.title=name==='admin'?'Back to games':'Organizer tools'}function message(s){$('message').textContent=s;window.scrollTo({top:0,behavior:'smooth'})}function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function api(body){const r=await fetch('/.netlify/functions/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});let j;try{j=await r.json()}catch{throw Error('Backend unavailable (HTTP '+r.status+'). Check Netlify Functions deployment.')}if(!r.ok)throw Error(j.error||'Request failed');return j}
 let loading=null,registering=false;
 async function load(quiet=false){if(loading){await loading;return load(quiet)}let finish;loading=new Promise(resolve=>finish=resolve);try{const data=await api({action:'list',playerId:identity.id,playerSecret:identity.secret});sessions=data.sessions||[];
@@ -151,7 +147,7 @@ async function removePlayer(id,playerId){
   try{await api({action:'adminRemovePlayer',adminSecret:organizerSecret,sessionId:id,playerId});await load(true);await managePlayers(id);message('Player removed from this game.')}catch(e){message(e.message)}
 }
 async function audit(){try{const {logs}=await api({action:'audit',adminSecret:organizerSecret});$('auditList').classList.remove('hide');$('auditList').innerHTML='<h3>Recent activity</h3>'+(logs.length?logs.map(x=>`<p class="small">${escapeHTML(x.at)} — ${escapeHTML(x.action)} — ${escapeHTML(x.who)}</p>`).join(''):'<p>No activity yet.</p>')}catch(e){message(e.message)}}
-$('date').value=fmtDate(today);load();setInterval(()=>{if(!document.hidden)load(true)},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(true)});window.addEventListener('online',()=>load(true));if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+$('date').value=fmtDate(today);const scheduleVisible=()=>!document.hidden&&(!$('games').classList.contains('hide')||!$('admin').classList.contains('hide'));setInterval(()=>{if(scheduleVisible())load(true)},15000);document.addEventListener('visibilitychange',()=>{if(scheduleVisible())load(true)});window.addEventListener('online',()=>{if(scheduleVisible())load(true)});if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 </script><script src="/home.js" defer></script></body></html>
 
 

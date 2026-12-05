@@ -17,5 +17,12 @@ const paths = (await walk(root)).sort((a,b) => {
   const hero = p => /^\/photos\/hero\.(jpe?g|png|webp|avif|gif)$/i.test(p);
   return Number(hero(b)) - Number(hero(a)) || a.localeCompare(b, undefined, {numeric: true});
 });
-await writeFile(join(root, 'gallery.json'), JSON.stringify(paths, null, 2) + '\n');
+const previews = new Set(await readdir(join(root, '../previews')).catch(() => []));
+const gallery = paths.map(src => {
+  const name = src.slice('/photos/'.length);
+  const preview = width => previews.has(decodeURIComponent(name) + '.' + width + '.jpg')
+    ? '/previews/' + name + '.' + width + '.jpg' : src;
+  return {src, slide: preview(1200), thumb: preview(420)};
+});
+await writeFile(join(root, 'gallery.json'), JSON.stringify(gallery, null, 2) + '\n');
 console.log('Photo gallery ready: ' + paths.length + ' image(s)');
