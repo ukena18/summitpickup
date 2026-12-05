@@ -33,13 +33,29 @@
     if (e.key === 'ArrowLeft') { e.preventDefault(); view(current - 1); }
     if (e.key === 'ArrowRight') { e.preventDefault(); view(current + 1); }
   });
-  let slide = 0, timer;
+  let group = 0, timer;
+  const groupSize = 5;
   function showSlide(offset) {
-    slide = (slide + offset + photos.length) % photos.length;
-    const hero = byId('heroPhoto');
-    hero.style.backgroundImage = 'url(' + JSON.stringify(photos[slide].slide) + ')';
-    hero.classList.add('has-photo');
-    byId('slideCount').textContent = (slide + 1) + ' / ' + photos.length;
+    const groups = Math.ceil(photos.length / groupSize);
+    group = (group + offset + groups) % groups;
+    const start = group * groupSize;
+    const batch = photos.slice(start, start + groupSize);
+    const board = byId('homePhotos');
+    board.replaceChildren();
+    batch.forEach((photo, position) => {
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'gallery-tile';
+      tile.setAttribute('aria-label', 'Enlarge photo ' + (start + position + 1));
+      const image = document.createElement('img');
+      image.alt = '';
+      image.decoding = 'async';
+      image.src = position === 0 ? photo.slide : photo.thumb;
+      tile.append(image);
+      tile.onclick = () => { stop(); view(start + position); };
+      board.append(tile);
+    });
+    byId('slideCount').textContent = (start + 1) + '–' + (start + batch.length) + ' of ' + photos.length;
   }
   function stop() { clearInterval(timer); timer = null; byId('slidePlay').textContent = 'Play'; }
   byId('slidePrev').onclick = () => { stop(); showSlide(-1); };
@@ -62,7 +78,7 @@
     photos = entries.map(p => typeof p === 'string' ? {src:p,slide:p,thumb:p} : p).filter(p => p?.src?.startsWith('/photos/'));
     if (!photos.length) return;
     showSlide(0);
-    byId('slideControls').classList.toggle('hide', photos.length < 2);
+    byId('slideControls').classList.toggle('hide', photos.length <= groupSize);
     byId('galleryEmpty').classList.add('hide');
     byId('photoCount').textContent = photos.length + (photos.length === 1 ? ' photo' : ' photos');
     openGallery();
