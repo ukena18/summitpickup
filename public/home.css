@@ -30,7 +30,7 @@ main{padding-inline:clamp(12px,3vw,54px)}
 #home .home-hero{grid-column:1/-1}#home .partner-strip,#home .waiver-card{background:#211e1c;border-color:#453d36;margin:0}
 .partner-strip{flex-direction:column;justify-content:center;align-items:flex-start;padding:18px 24px;gap:10px}
 .waiver-card .home-primary{padding:9px 15px}.waiver-reminder a{color:#ecc09c}
-@media(max-width:800px){.home-hero{grid-template-columns:1fr}.home-hero-copy{max-width:none;padding:3px}.home-hero h1 br{display:none}.home-hero h1 em:before{content:" "}.home-mosaic{grid-template-rows:repeat(2,clamp(66px,14vw,100px))}.home-nav{flex-wrap:wrap}.home-nav button{min-width:auto}#home{grid-template-columns:1fr}.partner-strip{flex-direction:row;align-items:center;justify-content:flex-start}.home-actions{flex-direction:row}}
+@media(max-width:800px){.home-hero{grid-template-columns:1fr}.home-hero-copy{max-width:none;padding:3px}.home-hero h1{font-size:clamp(32px,8vw,46px);line-height:1.15;letter-spacing:-.015em;word-spacing:.035em}.home-mosaic{grid-template-rows:repeat(2,clamp(66px,14vw,100px))}.home-nav{flex-wrap:wrap}.home-nav button{min-width:auto}#home{grid-template-columns:1fr}.partner-strip{flex-direction:row;align-items:center;justify-content:flex-start}.home-actions{flex-direction:row}}
 @media(max-width:420px){.home-nav{gap:2px}.home-nav button{padding:8px;font-size:13px}.slide-controls{justify-content:center;gap:4px}.slide-controls button{padding:8px}.home-mosaic{gap:4px}}
 
 .slide-controls{gap:4px;align-items:center}
