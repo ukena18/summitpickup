@@ -50,3 +50,5 @@ footer{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap
 .venue-chip{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:6px 10px;margin:3px 0;border:1px solid #51453c;background:#2d2825;color:#e2d7cd;border-radius:8px;font-size:14px;overflow-wrap:anywhere}.venue-chip svg{color:#dfa477;flex-shrink:0}
 .game>.row>div{min-width:0;max-width:100%}
 @media(max-width:600px){.next-banner strong,.next-banner span{display:block}.next-banner span{margin-top:3px;font-size:14px}}
+
+.player-contact{margin-top:5px;font-size:14px;color:#c5b9ae}.player-contact a{color:#ecc09c;text-underline-offset:3px}

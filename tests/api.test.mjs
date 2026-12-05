@@ -73,7 +73,7 @@ test("registration counts, edits, waitlist promotion and removal use saved recor
   const players = Array.from({ length: 4 }, (_, i) => ({
     playerId: randomUUID(),
     playerSecret: randomUUID(),
-    name: "Player " + i,
+    phone: "970-555-0100", name: "Player " + i,
   }));
   for (let i = 0; i < 4; i++) {
     const result = await call({ action: "register", sessionId, ...players[i] });
@@ -202,7 +202,7 @@ test("cancellation immediately promotes the first waiting player", async (t) => 
   const players = Array.from({ length: 3 }, (_, i) => ({
     playerId: randomUUID(),
     playerSecret: randomUUID(),
-    name: "Player " + i,
+    phone: "970-555-0100", name: "Player " + i,
   }));
   for (const player of players)
     await call({ action: "register", sessionId, ...player });
@@ -225,11 +225,20 @@ test("organizer can edit and remove a player while keeping device authentication
   const call = fixture();
   await call({action:"create",adminSecret,date:"2099-02-01",start:"18:00",end:"19:00",location:"Gym",capacity:2});
   const sessionId = (await call()).sessions[0].id;
-  const players = Array.from({length:3},(_,i)=>({playerId:randomUUID(),playerSecret:randomUUID(),name:"Player "+i}));
+  const players = Array.from({length:3},(_,i)=>({playerId:randomUUID(),playerSecret:randomUUID(),phone:"970-555-0100",name:"Player "+i}));
   for (const p of players) assert.equal((await call({action:"register",sessionId,...p})).ok,true);
   assert.equal((await call({action:"adminRoster",sessionId,adminSecret:"invalid"})).status,403);
   let res = await call({action:"adminRoster",sessionId,adminSecret});
   assert.equal(res.players.length,3);
+  assert.equal(res.players[0].phone, "+19705550100");
+  assert.equal(res.players.find(p=>p.status==="waitlist").phone, "+19705550100");
+  for (const action of ["list","adminList","audit"]) {
+    const result = await call({action,adminSecret});
+    assert.ok(!JSON.stringify(result).includes("9705550100"));
+  }
+  for (const phone of [undefined,"","123","9705550100abc"]) {
+    assert.equal((await call({action:"register",sessionId,...players[0],phone})).status,400);
+  }
   assert.ok(!JSON.stringify(res).includes("secretHash"));
   assert.ok(!JSON.stringify(res).includes(players[0].playerSecret));
   assert.equal((await call({action:"adminEditPlayer",sessionId,adminSecret,playerId:players[0].playerId,name:"Renamed Player"})).ok,true);
@@ -259,7 +268,7 @@ test('past games archive 24 hours after end in Denver, remain in admin history, 
   assert.equal((await request({action:'create',adminSecret,date:'2026-11-11',start:'18:00',end:'20:00',location:'Frisco Gym',capacity:15})).ok,true);
   const publicBefore=await request({action:'list'});
   const id=publicBefore.sessions[0].id;
-  const player={playerId:randomUUID(),playerSecret:randomUUID(),name:'Attendance Test'};
+  const player={playerId:randomUUID(),playerSecret:randomUUID(),phone:'970-555-0100',name:'Attendance Test'};
   assert.equal((await request({action:'register',sessionId:id,...player})).status,'confirmed');
   assert.equal((await request({action:'adminList',adminSecret:'wrong'})).status,403);
   assert.equal((await request({action:'adminAttendance',adminSecret:'wrong',sessionId:id,playerId:player.playerId,attended:true})).status,403);

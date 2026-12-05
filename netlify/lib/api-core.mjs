@@ -187,7 +187,7 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
         const session = await read(sessionKey(id), null);
         if (!session || session.status === "deleted") return json({ error: "Game not found." }, 404);
         const players = (await roster(id)).map((r) => ({
-          playerId: r.playerId, name: r.name, status: r.status,
+          playerId: r.playerId, name: r.name, status: r.status, phone: r.phone || null,
           attended: r.attended === true,
         }));
         return json({ players });
@@ -232,6 +232,14 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
         return json({ ok: true });
       }
       if (action === "register") {
+        const input = typeof body.phone === "string" ? body.phone.trim() : "";
+        const digits = input.replace(/[^0-9]/g, "");
+        const international = input.startsWith("+");
+        const validLength = international ? /^[1-9][0-9]{7,14}$/.test(digits)
+          : digits.length === 10 || (digits.length === 11 && digits.startsWith("1"));
+        if (input.length > 40 || !/^\+?[0-9() .-]+$/.test(input) || !validLength)
+          return json({ error: "Enter a 10-digit US number, or include + and the country code." }, 400);
+        const phone = international || digits.length === 11 ? "+" + digits : "+1" + digits;
         const id = clean(body.sessionId),
           name = clean(body.name),
           playerId = clean(body.playerId),
@@ -245,7 +253,7 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
         )
           return json({ error: "Name and player identity required." }, 400);
         const s = await read(sessionKey(id), null);
-        if (!s || s.status !== "open" || Date.now() >= gameEndTimestamp(s))
+        if (!s || s.status !== "open" || now() >= gameEndTimestamp(s))
           return json({ error: "Game not available." }, 404);
         const key = registrationKey(id, playerId),
           existing = await read(key, null);
@@ -268,6 +276,7 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
           sessionId: id,
           playerId,
           name,
+          phone,
           secretHash: hash(playerSecret),
           status,
           createdAt: new Date().toISOString(),
