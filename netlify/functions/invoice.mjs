@@ -1,0 +1,105 @@
+import { readFile } from "node:fs/promises";
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { organizerAuthorized } from "../lib/api-core.mjs";
+
+const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const headers = { "Cache-Control": "no-store" };
+const error = (message, status = 400) => Response.json({ error: message }, { status, headers });
+const validText = (value, limit) => typeof value === "string" && value.trim() &&
+  value.length <= limit && !/[\x00-\x1f\x7f]/.test(value);
+
+export default async function invoice(request) {
+  if (request.method !== "POST") return error("Use POST.", 405);
+  const body = await request.json().catch(() => null);
+  if (!body || !organizerAuthorized(body)) return error("Please sign in as an admin.", 403);
+  const { recipient, number, date, items } = body;
+  if (!validText(recipient, 100) || !validText(number, 32) || !/^[A-Za-z0-9_-]+$/.test(number))
+    return error("Check the recipient and invoice number.");
+  if (!validText(date, 10) || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0,10) !== date)
+    return error("Enter a valid invoice date.");
+  if (!Array.isArray(items) || !items.length || items.length > 100 ||
+      items.some(item => !validText(item?.description, 150) || !Number.isSafeInteger(item.cents) ||
+        item.cents < 0 || item.cents > 99999999))
+    return error("Check each description and cost. Include up to 100 items.");
+  const total = items.reduce((sum, item) => sum + item.cents, 0);
+  if (!total) return error("Enter a total greater than zero.");
+
+  try {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+    const logo = await doc.embedJpg(await readFile("public/branding/summit-logo.jpg"));
+    const ink = rgb(.07,.15,.2), accent = rgb(.61,.29,.09), muted = rgb(.32,.37,.4);
+    const white = rgb(1,1,1);
+    doc.setTitle("Summit Pickup Footy – Invoice " + number);
+    let page, y;
+    function text(value, x, top, size=11, face=font, color=ink, right=false) {
+      if (right) x -= face.widthOfTextAtSize(value, size);
+      page.drawText(value, { x, y:792-top, font:face, size, color });
+    }
+    function wrap(value, face, size, width) {
+      const lines = [];
+      let line = "";
+      for (const char of value.trim().replace(/\s+/g," ")) {
+        if (face.widthOfTextAtSize(line + char, size) > width) {
+          const space = line.lastIndexOf(" ");
+          lines.push(space > 0 ? line.slice(0,space) : line);
+          line = space > 0 ? line.slice(space+1) : "";
+        }
+        line += char;
+      }
+      lines.push(line);
+      return lines;
+    }
+    function beginPage() {
+      page = doc.addPage([612,792]);
+      const dimensions = logo.scaleToFit(144,75);
+      page.drawImage(logo,{x:42,y:792-34-dimensions.height,...dimensions});
+      text("INVOICE",566,66,28,bold,ink,true);
+      text(number,566,87,11,bold,accent,true);
+      text("Issued " + date,566,106,10,font,muted,true);
+      text("Summit Pickup Footy",46,129,15,bold);
+      text("Frisco, Colorado",46,146,10,font,muted);
+      text("BILL TO",46,182,10,bold,accent);
+      y=203;
+      for (const line of wrap(recipient,bold,14,516)) {
+        text(line,46,y,14,bold);
+        y+=18;
+      }
+      y+=10;
+      page.drawRectangle({x:46,y:792-y-32,width:520,height:32,color:ink});
+      text("DESCRIPTION",58,y+20,10,bold,white);
+      text("COST (USD)",554,y+20,10,bold,white,true);
+      y+=55;
+    }
+    beginPage();
+    for (const item of items) {
+      const lines=wrap(item.description,font,11,368);
+      const height=lines.length*15+20;
+      if (y+height>692) beginPage();
+      text(money.format(item.cents/100),554,y,11,font,ink,true);
+      for (const line of lines) {
+        text(line,58,y);
+        y+=15;
+      }
+      page.drawLine({start:{x:46,y:792-y+2},end:{x:566,y:792-y+2},color:rgb(.84,.86,.87),thickness:.6});
+      y+=20;
+    }
+    text("Total due",321,y+10,14,bold);
+    text(money.format(total/100),554,y+10,17,bold,accent,true);
+    for (const [index,sheet] of doc.getPages().entries()) {
+      page=sheet;
+      text("Summit Pickup Footy",46,754,9,font,muted);
+      text("Page "+(index+1)+" of "+doc.getPageCount(),566,754,9,font,muted,true);
+    }
+    return new Response(await doc.save(), { headers: {
+      ...headers, "Content-Type":"application/pdf",
+      "Content-Disposition":'attachment; filename="Invoice-'+number+'.pdf"'
+    }});
+  } catch (failure) {
+    if (failure.message?.includes("cannot encode"))
+      return error("Please use Latin letters and standard punctuation in the invoice.");
+    return error("Unable to create the PDF. Please try again.",500);
+  }
+}

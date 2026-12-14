@@ -7,3 +7,6 @@
   from = "/api/*"
   to = "/.netlify/functions/:splat"
   status = 200
+
+[functions.invoice]
+  included_files = ["public/branding/summit-logo.jpg"]
