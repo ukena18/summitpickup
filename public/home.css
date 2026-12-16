@@ -83,3 +83,61 @@ footer{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap
   .invoice-row label:first-child { grid-column:1/-1; }
   .invoice-buttons button { flex:1; padding:12px 8px; }
 }
+
+#about .club-mission {
+  display:grid;
+  grid-template-columns:auto minmax(0, 1fr) minmax(0, 1.45fr);
+  gap:clamp(16px, 2vw, 36px);
+  align-items:center;
+  padding:clamp(16px, 2.5vw, 36px);
+  background:linear-gradient(110deg,#32261e,#201e1c 65%);
+  border:1px solid #473b31;
+  border-radius:18px;
+}
+.club-mission img { width:clamp(90px,9vw,132px); height:auto; display:block; }
+#about .club-mission h2 { margin:8px 0 0; font-size:clamp(28px,3vw,46px); }
+.mission-copy { border-left:2px solid #dfa477; padding-left:20px; }
+.club-mission h3,.club-values h3 { margin:0 0 6px; font-size:19px; }
+.club-mission p,.club-values p { margin:0; line-height:1.6; color:#d0c6bd; font-size:15px; }
+.mission-copy p + p { margin-top:8px; }
+.club-values { padding:28px 0 32px; }
+#about .club-values h2 { margin:0 0 20px; font-size:clamp(26px,2.3vw,36px); }
+.value-list { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:22px; }
+.value-list article { border-top:1px solid #514338; padding-top:16px; }
+.value-list img { display:block; margin-bottom:12px; }
+.organizer-contacts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; padding:20px 8px; border-top:1px solid #473b31; font-style:normal; }
+.organizer-contacts div { display:grid; gap:7px; overflow-wrap:anywhere; }
+.organizer-contacts a { color:#ecc09c; width:fit-content; max-width:100%; text-underline-offset:3px; }
+@media(max-width:1200px) {
+  .value-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .value-list article { display:flex; gap:14px; }
+  .value-list img { flex:none; }
+  .value-list article:last-child { grid-column:1/-1; }
+}
+@media(max-width:850px) {
+  #about .club-mission { grid-template-columns:auto 1fr; }
+  .mission-copy { grid-column:1/-1; padding-left:14px; }
+  .organizer-contacts { grid-template-columns:1fr; }
+}
+@media(max-width:650px) {
+  .value-list { grid-template-columns:1fr; gap:16px; }
+  .club-mission img { width:68px; }
+  #about .club-mission h2 { font-size:24px; }
+  .value-list img { width:36px; height:auto; align-self:flex-start; }
+}
+
+/* High school indoor turf */
+.next-actions{display:flex;flex-wrap:wrap;gap:8px}
+.game .entrance-link{display:flex;align-items:center;gap:10px;margin:8px 0;padding:5px 12px 5px 5px;background:#403329;color:#f1d1b8;font-size:14px;text-align:left}
+.entrance-link img{border-radius:6px}
+#entranceGuide{width:min(710px,calc(100% - 24px));padding:clamp(14px,3vw,24px);max-height:92dvh}
+#entranceGuide h2{margin:0 40px 8px 0;font-size:clamp(19px,4vw,24px)}
+#entranceGuide p{margin:0 0 16px;line-height:1.5;color:#e2d9d2}
+.entrance-images{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.entrance-images a{color:#efc3a2;font-weight:700;font-size:14px;text-decoration:none}
+.entrance-images a:hover{text-decoration:underline}
+.entrance-images img{display:block;width:100%;height:auto;border-radius:10px;margin-bottom:5px}
+.entrance-images a:first-child{grid-column:span 2}
+@media(min-width:560px){
+  .entrance-images a:not(:first-child) img{height:clamp(115px,19vh,190px);object-fit:cover;object-position:50% 32%}
+}

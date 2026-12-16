@@ -48,7 +48,7 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
 .attendance-check input{width:19px;height:19px;accent-color:#f2ad7c;margin:0}
 @media(max-width:600px){.attendance-player{align-items:flex-start;flex-direction:column}.attendance-player .admin-actions{width:100%;flex-wrap:wrap}.attendance-player button{min-height:42px}.archive-card{padding:13px}}
 </style><link rel="stylesheet" href="/home.css"></head><body><header><div class="header-inner"><div class="site-brand"><img class="club-logo" src="/branding/summit-logo.jpg" alt="Summit County Pickup Soccer, Frisco, Colorado"></div><nav class="home-nav" aria-label="Main navigation"><button id="homeTab" type="button" aria-current="page" onclick="tab('home')">Home</button><button id="photosTab" type="button" onclick="tab('photos')">Photos</button><button id="gamesTab" type="button" onclick="tab('games')">Upcoming games</button><button id="aboutTab" type="button" onclick="tab('about')">About</button></nav><button id="adminTab" class="organizer-cog" type="button" onclick="toggleOrganizer()" aria-label="Open organizer tools" title="Organizer tools" aria-pressed="false"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.83 1.83-.06-.06A1.7 1.7 0 0 0 16 18.4a1.7 1.7 0 0 0-1 .6c-.24.27-.37.63-.37 1v.5h-2.6V20a1.7 1.7 0 0 0-1.04-1.58 1.7 1.7 0 0 0-1.9.33l-.06.06-1.83-1.83.06-.06A1.7 1.7 0 0 0 7.6 15a1.7 1.7 0 0 0-1.58-1H5.5v-2.6H6a1.7 1.7 0 0 0 1.58-1.04 1.7 1.7 0 0 0-.33-1.9L7.2 8.4l1.83-1.83.06.06A1.7 1.7 0 0 0 11 6.3c.62-.26 1.03-.87 1.03-1.55V4.5h2.6V5a1.7 1.7 0 0 0 1.04 1.58 1.7 1.7 0 0 0 1.9-.33l.06-.06 1.83 1.83-.06.06A1.7 1.7 0 0 0 19.1 10a1.7 1.7 0 0 0 1.4 1.4h.5V14h-.5a1.7 1.7 0 0 0-1.1 1Z"/></svg></button></div></header><main><div id="message" role="status"></div><section id="home" class="footy-home" aria-labelledby="homeTitle">
-<aside id="nextBanner" class="next-banner hide" aria-label="Upcoming game"><div><strong>Upcoming game</strong><span id="nextDetails"></span></div><button onclick="tab('games')">View games ↗</button></aside><div class="home-hero">
+<aside id="nextBanner" class="next-banner hide" aria-label="Upcoming game"><div><strong>Upcoming game</strong><span id="nextDetails"></span></div><div class="next-actions"><button id="nextEntrance" class="hide" aria-haspopup="dialog" onclick="$('entranceGuide').showModal()">Door 28 · Map &amp; photos</button><button onclick="tab('games')">View games ↗</button></div></aside><div class="home-hero">
 
     <div class="home-hero-copy">
       <span class="home-kicker"><span class="home-dot"></span> SUMMIT COUNTY · COLORADO</span>
@@ -65,11 +65,42 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
   <div><h2 id="waiver-title">Player waiver</h2><p><strong>Play at your own risk.</strong> Falls and collisions during pickup soccer can cause injury. Read and sign the waiver before you play. Open it on this device or scan the code with your phone.</p>
   <a class="home-primary" href="https://signathing.com/t/8EijTXbfhSDRkVYpzGQpnYW-" target="_blank" rel="noopener noreferrer">Sign the player waiver ↗</a></div>
   <img src="/player-waiver.png" width="164" height="164" alt="QR code for the player waiver on SignaThing">
-</section></section><section id="about" class="footy-home hide" aria-label="About Summit Pickup Footy"><section class="home-intro">
-    <div><span class="home-eyebrow">OUR PURPOSE</span><h2>Good games.<br>Better connections.</h2></div>
-    <div><p>Summit Pickup Footy brings adults together through free, recreational soccer. Our mission is to build friendships, reduce loneliness, social isolation and stress, and support physical and mental well-being through regular opportunities to play.</p><p>We believe soccer can create a stronger sense of belonging, on and off the pitch. Our focus is Summit County, with room to grow, support the community and offer educational opportunities as volunteers and resources allow.</p></div>
+</section></section><section id="about" class="footy-home hide" aria-label="About Summit Pickup Footy">
+  <section class="club-mission">
+    <img src="/branding/footy-crest.png" alt="Summit Pickup Footy crest" width="132" height="132" loading="lazy">
+    <div><span class="home-eyebrow">FRISCO, CO · ESTABLISHED 2014</span>
+      <h2>Summit Pickup Footy</h2>
+    </div>
+    <div class="mission-copy"><h3>Our mission</h3>
+      <p>We exist to build community by providing a free, friendly, frequent pickup footy opportunity for anyone looking to connect and enjoy the beautiful game in our amazing setting together.</p>
+      <p>Our free games for adults 18+ help people build friendships, ease loneliness and stress, and stay active in Summit County.</p>
+    </div>
   </section>
-  
+  <section class="club-values">
+    <h2>Our F.O.O.T.Y. values</h2>
+    <div class="value-list">
+      <article>
+        <img src="/branding/friendly.png" width="44" height="38" alt="" loading="lazy">
+        <div><h3>Friendly</h3><p>We choose friends over fights, ensuring every pass, tackle and conversation comes with a smile. Our volunteers lead by example to champion safe soccer (and even silliness) over hyper-competition.</p></div>
+      </article>
+      <article>
+        <img src="/branding/outside.png" width="44" height="38" alt="" loading="lazy">
+        <div><h3>Outside</h3><p>Living in one of the most stunning mountain settings on the planet means we never take our time in nature for granted. We gladly get outside for a high-alpine workout whenever the snow subsides.</p></div>
+      </article>
+      <article>
+        <img src="/branding/often.png" width="44" height="38" alt="" loading="lazy">
+        <div><h3>Often</h3><p>Mountain life is wildly unpredictable, so providing a consistent weekly rhythm to our games gives our transient, hard-working community a solid anchor. It’s a great comfort knowing “Free Friday Frisco Footy at 5:00 PM” (and Tuesdays!) is always waiting for them.</p></div>
+      </article>
+      <article>
+        <img src="/branding/together.png" width="44" height="38" alt="" loading="lazy">
+        <div><h3>Together</h3><p>Because resort towns are often stepping stones for seasonal and international travelers, we provide a radically hospitable place to connect, bridge cultural gaps, and be known—remembering names and greeting everyone in their native language.</p></div>
+      </article>
+      <article>
+        <img src="/branding/yucks.png" width="44" height="38" alt="" loading="lazy">
+        <div><h3>Yucks</h3><p>We refuse to take ourselves too seriously, because soccer is the purest when played for sheer fun. We play to make friends, get a good workout, laugh a lot and (hopefully) enjoy a good nutmeg.</p></div>
+      </article>
+    </div>
+  </section>
   <section class="home-steps">
     <span class="home-eyebrow">JOIN THE GAME</span><h2>Four steps to kickoff.</h2>
     <div class="steps-grid">
@@ -80,7 +111,12 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
     </div>
     <button type="button" class="home-primary" onclick="tab('games')">View upcoming games <span aria-hidden="true">↗</span></button>
   </section>
-  <section class="home-support"><div><span class="home-eyebrow">KEEP FOOTY GOING</span><h2>Built by community.</h2><p>Participation is free. Optional donations and volunteer support help make community soccer possible and keep it accessible.</p></div><div><span class="home-eyebrow">OUR ORGANIZERS</span><h3>Josh · Andre · Zach · John</h3><p>Community first. Soccer always.</p></div></section>
+  <section class="home-support"><div><span class="home-eyebrow">KEEP FOOTY GOING</span><h2>Built by community.</h2><p>Participation is free. Optional donations and volunteer support help make community soccer possible and keep it accessible. As volunteers and resources allow, we also support local community projects and educational opportunities.</p></div><div><span class="home-eyebrow">OUR ORGANIZERS</span><h3>Josh · Andre · Zack · John</h3></div></section>
+  <address class="organizer-contacts" aria-label="Contact the organizers">
+    <div><strong>Joshua Stock</strong><a href="tel:+18142411950">(814) 241-1950</a><a href="mailto:joshuabstock@gmail.com">joshuabstock@gmail.com</a></div>
+    <div><strong>Andre Ayala-Chavez</strong><a href="tel:+19704061694">(970) 406-1694</a><a href="mailto:eaac10@icloud.com">eaac10@icloud.com</a></div>
+    <div><strong>Zack Berge</strong><a href="tel:+17209242411">(720) 924-2411</a><a href="mailto:zana18co@gmail.com">zana18co@gmail.com</a></div>
+  </address>
 </section>
 <section id="photos" class="home-gallery-section footy-home hide" aria-labelledby="galleryTitle">
     <div class="home-section-head"><div><span class="home-eyebrow">LIFE ON THE PITCH</span><h2 id="galleryTitle">Community photos</h2><p>Game days, good company and moments from our community.</p></div><span id="photoCount" class="photo-count" aria-live="polite"></span></div>
@@ -88,6 +124,25 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
     <div id="photoGrid" class="photo-grid"></div>
     <button type="button" id="morePhotos" class="home-outline hide">Show more photos <span aria-hidden="true">↓</span></button>
   </section>
+<dialog id="entranceGuide" aria-labelledby="entranceTitle">
+  <button type="button" class="dialog-close" onclick="$('entranceGuide').close()" aria-label="Close entrance guide">×</button>
+  <h2 id="entranceTitle">Indoor turf · Door 28</h2>
+  <p>From the parking lot, follow the sidewalk to the entrance marked by the red arrow. Look for <strong>28</strong> and <strong>VESTIBULE</strong> above the glass doors.</p>
+  <div class="entrance-images">
+    <a href="/venues/high-school/map.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="/venues/high-school/map.png" width="1418" height="796" alt="Aerial map with a red arrow from the parking area off Alpensee Drive to the school entrance">
+      Entrance map ↗
+    </a>
+    <a href="/venues/high-school/walkway.jpg" target="_blank" rel="noopener">
+      <img loading="lazy" src="/venues/high-school/walkway.jpg" width="1280" height="960" alt="Tree-lined sidewalk looking back toward the school parking lot">
+      Walkway ↗
+    </a>
+    <a href="/venues/high-school/entrance.jpg" target="_blank" rel="noopener">
+      <img loading="lazy" src="/venues/high-school/entrance.jpg" width="1280" height="960" alt="Glass doors in the brick wall marked 28 and VESTIBULE">
+      Door 28 ↗
+    </a>
+  </div>
+</dialog>
 <dialog id="photoViewer" aria-label="Community photo viewer" class="photo-viewer">
   <button type="button" id="closePhoto" class="photo-close" aria-label="Close photo">×</button>
   <button type="button" id="prevPhoto" class="photo-prev" aria-label="Previous photo">‹</button>
@@ -113,16 +168,22 @@ function formatGameTime(time) {
   return (hours % 12 || 12) + ':' + minutes + (hours < 12 ? ' AM' : ' PM');
 }
 const mountainClock = new Intl.DateTimeFormat('en-US',{timeZone:'America/Denver',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function isHighSchoolTurf(location) {
+  return /\b(?:high[\s-]*school|shs|hs)\b/i.test(location) && /\bturf\b/i.test(location);
+}
 function updateNextGame(sorted, instant = new Date()) {
   const p = Object.fromEntries(mountainClock.formatToParts(instant).map(part => [part.type,part.value]));
   const now = p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute;
   const next = sorted.find(game => game.status === 'open' && game.date+'T'+game.start > now);
   $('nextBanner').classList.toggle('hide', !next);
+  $('nextEntrance').classList.toggle('hide', !next || !isHighSchoolTurf(next.location));
   if (!next) return;
   const day = new Date(next.date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
   $('nextDetails').textContent = day+' · '+formatGameTime(next.start)+' MT · '+next.location;
 }
-function render(){const visible=sessions.filter(s=>!s.archived).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));updateNextGame(visible);$('gamesHeading').textContent='Upcoming games';$('gameList').innerHTML=visible.length?visible.map(s=>{const mine=s.myStatus,full=s.confirmedCount>=s.capacity;return `<article class="game" onclick="if(!event.target.closest('button,details'))openRegistration('${s.id}')"><div class="row"><div><div class="date-chip">${escapeHTML(new Date(s.date+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))}</div><h3><button class="game-title" onclick="openRegistration('${s.id}')">${escapeHTML(formatGameTime(s.start))} – ${escapeHTML(formatGameTime(s.end))}</button></h3><div class="venue-chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></svg><span>${escapeHTML(s.location)}</span></div></div><span class="pill">${s.confirmedCount}/${s.capacity} players</span></div><div class="capacity-track" aria-hidden="true"><span style="width:${Math.min(100,s.confirmedCount/s.capacity*100)}%"></span></div><p class="small muted">${Math.max(0,s.capacity-s.confirmedCount)} spots left · ${s.waitlistCount} on waitlist</p>${mine?`<p><strong>Your RSVP: ${escapeHTML(mine)}</strong></p><button class="danger" onclick="cancel('${s.id}')">Cancel my spot</button>`:`<button onclick="openRegistration('${s.id}')">${full?'Join waitlist':'✓ Register to play'}</button>`}<details class="roster"><summary><span class="roster-toggle-icon" aria-hidden="true">♙</span><span class="roster-toggle-label">Player roster</span><span class="roster-total">${s.confirmedCount+s.waitlistCount} joined</span><span class="roster-chevron" aria-hidden="true">⌄</span></summary><div class="roster-content"><div class="roster-section"><div class="roster-heading"><span class="roster-dot confirmed-dot"></span><strong>Confirmed players</strong><span class="roster-number">${s.confirmedCount}/${s.capacity}</span></div><div class="roster-players">${s.confirmed.length?s.confirmed.map((p,i)=>`<div class="roster-person"><span class="roster-avatar" aria-hidden="true">${escapeHTML(p.name.trim().charAt(0).toUpperCase()||'?')}</span><span class="roster-person-name">${escapeHTML(p.name)}</span><span class="roster-position">${i+1}</span></div>`).join(''):'<p class="roster-empty">No players yet. Be the first to join!</p>'}</div></div><div class="roster-section waitlist-section"><div class="roster-heading"><span class="roster-dot waiting-dot"></span><strong>Waitlist</strong><span class="roster-number">${s.waitlistCount}</span></div><div class="roster-players">${s.waitlist.length?s.waitlist.map((p,i)=>`<div class="roster-person"><span class="roster-avatar waiting-avatar" aria-hidden="true">${escapeHTML(p.name.trim().charAt(0).toUpperCase()||'?')}</span><span class="roster-person-name">${escapeHTML(p.name)}</span><span class="roster-position">#${i+1}</span></div>`).join(''):'<p class="roster-empty">No one on the waitlist</p>'}</div></div></div></details></article>`}).join(''):`<div class="panel empty">⚽<h3>No upcoming games</h3><p>Check back soon for the next pickup game.</p></div>`;const mineCount=visible.filter(s=>s.myStatus).length;$('myStats').textContent=`${mineCount} upcoming registration${mineCount===1?'':'s'} · ${visible.length} upcoming game${visible.length===1?'':'s'}`;$('adminGames').innerHTML=adminSessions.filter(s=>!s.archived).length?adminSessions.filter(s=>!s.archived).map(s=>`<div class="admin-card row"><div><strong>${escapeHTML(s.date)}</strong><p class="small muted" style="margin:5px 0">${escapeHTML(formatGameTime(s.start))}–${escapeHTML(formatGameTime(s.end))} · ${escapeHTML(s.location)} · ${s.confirmedCount}/${s.capacity} players</p></div><div class="admin-actions"><button class="secondary" onclick="editGame('${s.id}')">Edit</button><button class="danger" onclick="removeGame('${s.id}')">Remove</button></div><div style="width:100%;margin-top:10px"><button class="secondary" onclick="managePlayers('${s.id}')">Manage players (${s.confirmedCount+s.waitlistCount})</button><div id="players-${s.id}" aria-live="polite"></div></div></div>`).join(''):'<p class="muted">No scheduled games. Add your next one above.</p>';
+function render(){const visible=sessions.filter(s=>!s.archived).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));updateNextGame(visible);$('gamesHeading').textContent='Upcoming games';$('gameList').innerHTML=visible.length?visible.map(s=>{const mine=s.myStatus,full=s.confirmedCount>=s.capacity;return `<article class="game" onclick="if(!event.target.closest('button,details'))openRegistration('${s.id}')"><div class="row"><div><div class="date-chip">${escapeHTML(new Date(s.date+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))}</div><h3><button class="game-title" onclick="openRegistration('${s.id}')">${escapeHTML(formatGameTime(s.start))} – ${escapeHTML(formatGameTime(s.end))}</button></h3><div class="venue-chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></svg><span>${escapeHTML(s.location)}</span></div></div><span class="pill">${s.confirmedCount}/${s.capacity} players</span></div>
+${isHighSchoolTurf(s.location) ? `<button type="button" class="entrance-link" aria-haspopup="dialog" onclick="$('entranceGuide').showModal()"><img loading="lazy" src="/venues/high-school/entrance.jpg" width="64" height="48" alt="">Door 28 · Map &amp; photos</button>` : ''}
+<div class="capacity-track" aria-hidden="true"><span style="width:${Math.min(100,s.confirmedCount/s.capacity*100)}%"></span></div><p class="small muted">${Math.max(0,s.capacity-s.confirmedCount)} spots left · ${s.waitlistCount} on waitlist</p>${mine?`<p><strong>Your RSVP: ${escapeHTML(mine)}</strong></p><button class="danger" onclick="cancel('${s.id}')">Cancel my spot</button>`:`<button onclick="openRegistration('${s.id}')">${full?'Join waitlist':'✓ Register to play'}</button>`}<details class="roster"><summary><span class="roster-toggle-icon" aria-hidden="true">♙</span><span class="roster-toggle-label">Player roster</span><span class="roster-total">${s.confirmedCount+s.waitlistCount} joined</span><span class="roster-chevron" aria-hidden="true">⌄</span></summary><div class="roster-content"><div class="roster-section"><div class="roster-heading"><span class="roster-dot confirmed-dot"></span><strong>Confirmed players</strong><span class="roster-number">${s.confirmedCount}/${s.capacity}</span></div><div class="roster-players">${s.confirmed.length?s.confirmed.map((p,i)=>`<div class="roster-person"><span class="roster-avatar" aria-hidden="true">${escapeHTML(p.name.trim().charAt(0).toUpperCase()||'?')}</span><span class="roster-person-name">${escapeHTML(p.name)}</span><span class="roster-position">${i+1}</span></div>`).join(''):'<p class="roster-empty">No players yet. Be the first to join!</p>'}</div></div><div class="roster-section waitlist-section"><div class="roster-heading"><span class="roster-dot waiting-dot"></span><strong>Waitlist</strong><span class="roster-number">${s.waitlistCount}</span></div><div class="roster-players">${s.waitlist.length?s.waitlist.map((p,i)=>`<div class="roster-person"><span class="roster-avatar waiting-avatar" aria-hidden="true">${escapeHTML(p.name.trim().charAt(0).toUpperCase()||'?')}</span><span class="roster-person-name">${escapeHTML(p.name)}</span><span class="roster-position">#${i+1}</span></div>`).join(''):'<p class="roster-empty">No one on the waitlist</p>'}</div></div></div></details></article>`}).join(''):`<div class="panel empty">⚽<h3>No upcoming games</h3><p>Check back soon for the next pickup game.</p></div>`;const mineCount=visible.filter(s=>s.myStatus).length;$('myStats').textContent=`${mineCount} upcoming registration${mineCount===1?'':'s'} · ${visible.length} upcoming game${visible.length===1?'':'s'}`;$('adminGames').innerHTML=adminSessions.filter(s=>!s.archived).length?adminSessions.filter(s=>!s.archived).map(s=>`<div class="admin-card row"><div><strong>${escapeHTML(s.date)}</strong><p class="small muted" style="margin:5px 0">${escapeHTML(formatGameTime(s.start))}–${escapeHTML(formatGameTime(s.end))} · ${escapeHTML(s.location)} · ${s.confirmedCount}/${s.capacity} players</p></div><div class="admin-actions"><button class="secondary" onclick="editGame('${s.id}')">Edit</button><button class="danger" onclick="removeGame('${s.id}')">Remove</button></div><div style="width:100%;margin-top:10px"><button class="secondary" onclick="managePlayers('${s.id}')">Manage players (${s.confirmedCount+s.waitlistCount})</button><div id="players-${s.id}" aria-live="polite"></div></div></div>`).join(''):'<p class="muted">No scheduled games. Add your next one above.</p>';
 const archived=adminSessions.filter(s=>s.archived).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start));
 $('archiveGames').innerHTML=archived.length?archived.map(s=>`<div class="admin-card archive-card"><div class="archive-head"><div><strong>${escapeHTML(s.date)}</strong><p class="small muted" style="margin:5px 0">${escapeHTML(formatGameTime(s.start))}–${escapeHTML(formatGameTime(s.end))} · ${escapeHTML(s.location)}</p></div><span class="pill">${s.attendedCount}/${s.confirmedCount} attended</span></div><p class="small muted">${s.confirmedCount} registered · ${s.waitlistCount} waitlisted</p><button class="secondary" onclick="managePlayers('${s.id}',true)">View attendance & players</button><div id="players-${s.id}" aria-live="polite"></div></div>`).join(''):'<p class="muted">No archived games yet. Games move here 24 hours after their scheduled end.</p>'}
 function openRegistration(id){$('registerPhone').value='';registrationId=id;$('registerError').textContent='';$('registerName').value=identity.name||$('playerName').value;updateRegistration();$('registerDialog').showModal()}
