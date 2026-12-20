@@ -1,4 +1,14 @@
 import { getStore } from "@netlify/blobs";
+import { backupStatus, snapshot } from "./backups.mjs";
+
+export function backupService() {
+  const source = getStore({name:"summit-soccer-data",consistency:"strong"});
+  const vault = getStore({name:"summit-soccer-backups",consistency:"strong"});
+  return {
+    status: () => backupStatus(vault),
+    run: (kind:"daily"|"manual") => snapshot(source,vault,kind),
+  };
+}
 
 // Site-wide JSON object store. Unlike files bundled in a deploy, these values
 // survive function restarts and future production deployments.
@@ -15,9 +25,10 @@ export function repository(store = getStore({ name: "summit-soccer-data", consis
     async all(prefix: string) {
       const entries: any[] = [];
       for await (const page of store.list({ prefix, paginate: true })) {
-        for (const entry of page.blobs) {
-          const value = await store.get(entry.key, { type: "json", consistency: "strong" });
-          if (value !== null) entries.push(value);
+        for (let i=0; i<page.blobs.length; i+=12) {
+          const batch = await Promise.all(page.blobs.slice(i,i+12).map(entry =>
+            store.get(entry.key, { type: "json", consistency: "strong" })));
+          entries.push(...batch.filter(v=>v!==null));
         }
       }
       return entries;

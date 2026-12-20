@@ -501,3 +501,22 @@ test("substitutes move up first and contact reminders are private and persistent
   await call({...game,action:"update",sessionId,alert:"snow"});
   assert.deepEqual(await pending(),[]);
 });
+
+test("calendar timestamps use Denver offsets in winter and summer across UTC midnight", async t => {
+  const original = process.env.SOCCER_ADMIN_SECRET;
+  const adminSecret = process.env.SOCCER_ADMIN_SECRET = randomUUID();
+  t.after(() => {
+    if (original === undefined) delete process.env.SOCCER_ADMIN_SECRET;
+    else process.env.SOCCER_ADMIN_SECRET = original;
+  });
+  const call = fixture();
+  for (const date of ["2099-01-02","2099-07-02"]) {
+    const result = await call({action:"create",adminSecret,date,start:"19:00",end:"21:00",capacity:14,location:"Frisco"});
+    assert.equal(result.ok,true);
+  }
+  const [winter,summer] = (await call()).sessions;
+  assert.equal(winter.startsAt,Date.parse("2099-01-03T02:00:00Z"));
+  assert.equal(winter.endsAt,Date.parse("2099-01-03T04:00:00Z"));
+  assert.equal(summer.startsAt,Date.parse("2099-07-03T01:00:00Z"));
+  assert.equal(summer.endsAt,Date.parse("2099-07-03T03:00:00Z"));
+});

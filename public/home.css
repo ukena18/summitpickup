@@ -245,15 +245,7 @@ html:not(:lang(en)) :is(h1,h2,h3,button,.pill,.impact-stats dt,.home-primary,.ho
 }
 
 /* Support page and its private editor */
-.support-tabs,.support-actions,.sponsor-logos{display:flex;flex-wrap:wrap;gap:10px}
-#admin > .panel > .admin-head h2{margin:0}
-#admin > .panel > .admin-head + p{margin:6px 0 0}
-.admin-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:14px;border-top:1px solid #52463e;padding-top:14px}
-@media(max-width:1050px){
-  .admin-toolbar button{padding:10px}
-  .admin-toolbar .support-tabs{gap:4px}
-}
-.support-tabs [aria-pressed=false]{background:transparent;color:#e0cec2}
+.support-actions,.sponsor-logos{display:flex;flex-wrap:wrap;gap:10px}
 .support-layout{display:grid;grid-template-columns:minmax(300px, .8fr) minmax(0,1.45fr);gap:24px;align-items:start}
 .support-layout>div{min-width:0}
 #support{max-width:980px;margin:auto}
@@ -303,12 +295,9 @@ html:not(:lang(en)) :is(h1,h2,h3,button,.pill,.impact-stats dt,.home-primary,.ho
 #missedGames{padding:14px;background:#1f1b19;border:1px solid #574336;border-radius:12px;margin-bottom:16px}
 #missedGames summary{cursor:pointer;color:#f5bc90;font-weight:bold}
 .attendance-select{width:auto;max-width:100%;margin:0}
-@media(max-width:1180px){
-  .admin-toolbar button{padding:10px 8px;font-size:14px}
-  .admin-toolbar .support-tabs{gap:4px}
-}
+
 @media(max-width:600px){
-  .admin-toolbar .support-tabs{display:grid;width:100%;grid-template-columns:1fr 1fr}
+
   .attendance-select{width:100%}
   .admin-card .admin-actions{flex-wrap:wrap}
 }
@@ -321,3 +310,71 @@ html:not(:lang(en)) :is(h1,h2,h3,button,.pill,.impact-stats dt,.home-primary,.ho
 .call-row a{display:inline-flex;align-items:center;padding:8px;color:#ffca9f;font-weight:700}
 .call-row .admin-actions{align-items:center}
 @media(max-width:600px){.call-row .admin-actions{display:grid;grid-template-columns:1fr}.call-row a{justify-content:center}}
+
+#gameTools{width:min(490px,calc(100% - 28px));overflow-wrap:anywhere}
+#gameTools h2{margin:10px 0 6px}
+#gameTools h3{margin:20px 0 9px;font-size:16px}
+#toolDetails{margin:0;line-height:1.55;font-size:14px}
+.game-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.game-links a,.game-links button{display:flex;align-items:center;justify-content:center;text-align:center;background:#392f28;color:#ffca9f;border:1px solid #76523b;border-radius:10px;min-height:46px;font-size:14px;font-weight:700;text-decoration:none;padding:8px 4px}
+.game-links :is(a,button):hover{background:#504036}
+#copyStatus{font-size:13px;color:#ffca9f;min-height:24px;padding-top:4px}
+#manualLink[hidden],#waitReminder[hidden]{display:none}
+.rsvp-tools button{color:#ffbc89;background:none;padding:7px 0;font-size:14px;text-align:left}
+.rsvp-tools button:hover{text-decoration:underline}
+@media(max-width:480px){
+  #gameTools{padding:18px}
+  .game-links{gap:6px}
+  .game-links a,.game-links button{font-size:13px}
+}
+
+#reportsPanel h3{margin-top:0}
+#attendanceReport input{min-width:0}
+#attendanceReport .grid>div{min-width:0}
+#reportDownload{margin-top:16px}
+#backupMessage{display:inline-block;padding:8px;font-size:14px}
+
+
+/* Organizer navigation */
+#admin{display:grid;grid-template-columns:238px minmax(0,1fr);gap:20px;align-items:start;scroll-margin-top:12px}
+#admin.compact-menu{grid-template-columns:70px minmax(0,1fr)}
+#adminContent{min-width:0;container-type:inline-size}
+.admin-title h2{margin:0}
+.admin-title p{margin:6px 0 0}
+#adminRail{position:sticky;top:12px;max-height:calc(100dvh - 24px);padding:10px;overflow-y:auto;scrollbar-width:thin}
+#adminMenu .support-tabs,#adminMenu .admin-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+#adminMenu .admin-actions,#adminMenu .support-tabs{border-top:1px solid #514641;padding-top:10px;margin-top:10px}
+#adminMenu button,#railToggle,#drawerToggle,#drawerClose{display:flex;align-items:center;gap:12px;text-align:left;padding:11px 13px;min-height:46px;font-size:15px;background:transparent;color:#f1e2d8;line-height:1.3}
+#adminMenu button,#railToggle{width:100%;transition:none}
+#adminMenu svg,#railToggle svg{flex:none}
+#adminMenu button:hover,#railToggle:hover,#drawerClose:hover,#drawerToggle{background:#3b332f}
+#railToggle,#adminMenu #makeInvoice,#drawerToggle{color:#f5b383}
+#adminMenu #adminLogout{color:#ffb7ae}
+#adminMenu button[aria-pressed=true]{background:#f2ae7b;color:#25180f}
+#adminMenu button:focus-visible,#railToggle:focus-visible,#drawerToggle:focus-visible,#drawerClose:focus-visible{outline:2px solid #ffd3a9;outline-offset:1px}
+.compact-menu #adminRail button{justify-content:center;padding-inline:0}
+.compact-menu #adminRail button span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+.compact-menu #railToggle svg{transform:scaleX(-1)}
+#drawerToggle{display:none}
+#adminDrawer{position:fixed;inset:0 auto 0 0;width:min(310px,88vw);max-width:none;height:100dvh;max-height:none;margin:0;padding:max(14px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom));border-radius:0 16px 16px 0;overscroll-behavior:contain}
+#adminDrawer[open]{animation:admin-slide .18s ease-out}
+@keyframes admin-slide{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){#adminDrawer[open]{animation:none}}
+body:has(#adminDrawer[open]){overflow:hidden}
+.drawer-top{display:flex;justify-content:space-between;align-items:center;padding-left:12px}
+#drawerClose{justify-content:center;width:46px;font-size:24px}
+@container(max-width:880px){.support-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){
+  #admin,#admin.compact-menu{display:block}
+  #adminRail{display:none}
+  #drawerToggle{display:flex}
+  .admin-title .admin-head{justify-content:flex-start;gap:10px}
+  .admin-title h2{font-size:20px;flex:1}
+  .admin-title p{margin-top:12px}
+  #adminMenu button{min-height:49px}
+}
+@media(max-width:540px){
+  .admin-title .admin-head{display:grid;grid-template-columns:auto 1fr;gap:3px 12px}
+  #drawerToggle{grid-row:span 2}
+  .admin-title .pill{background:none;padding:0;justify-self:start}
+}

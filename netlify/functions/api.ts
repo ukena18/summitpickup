@@ -1,5 +1,5 @@
 import { createAPI, organizerAuthorized } from "../lib/api-core.mjs";
-import { repository } from "../lib/repository.js";
+import { repository, backupService } from "../lib/repository.js";
 
 const respond = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "cache-control": "no-store" } });
@@ -26,7 +26,7 @@ export default async function handler(request: Request) {
   }
 
   try {
-    const result = await createAPI(repository())({
+    const result = await createAPI({...repository(), backupService})({
       httpMethod: request.method,
       body: JSON.stringify(body),
     });

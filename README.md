@@ -21,6 +21,16 @@ This project uses Netlify Blobs to store **JSON objects** for games, registratio
 - Blobs are shared across deploy previews and production on the same site. Do not submit real/test registrations on a preview if you need isolated production data.
 - To inspect your records, use Netlify dashboard **Data & Storage → Blobs**, store `summit-soccer-data`.
 
+## Reports and recovery
+
+Admin → Reports exports completed games by inclusive Mountain Time dates. Blank dates include the entire history. Each CSV row represents one confirmed registration. Count only the attended rows for player visits. Unmarked players are not classified as no-shows.
+
+The published nightly-backup function runs at 09:00 UTC. Admin → Reports also offers Back up now. Both read the site-wide summit-soccer-data store. The private summit-soccer-backups store keeps 30 nightly archives and one manual archive. A manual backup on a preview uses the same stores. Each archive is checked by reading the saved bytes before older copies are pruned. The dashboard flags a nightly backup older than 36 hours. If the timestamp is missing or overdue, check the nightly-backup function logs.
+
+These archives contain personal information and registration verification data. Keep them private. They cover the site's stored JSON records, including venue media, and exclude repository files and environment variables. A separate store on the same site cannot protect against deletion of the entire site.
+
+For recovery, retrieve a known good file under snapshots/ in the backup store using authorized Netlify access. Decompress the .json.gz file. Each version 1 archive is self-contained. Its records array has the original key and JSON value for each record. The etag field is only used for incremental reads. Restore each key and value with setJSON into an isolated recovery store first, and check game counts, registrations and attendance. Reads during backup are not transactional, so review changes around the snapshot time. Preserve current records before reconciling any changes with the live store.
+
 ## Local tests
 
 `npm test` tests the game/registration business rules using an in-memory fixture. It does not exercise live Netlify Blobs.

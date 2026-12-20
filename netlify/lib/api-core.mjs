@@ -22,9 +22,9 @@ const clean = (s) =>
 export const organizerAuthorized = (body) =>
   !!process.env.SOCCER_ADMIN_SECRET &&
   eq(body.adminSecret || "", process.env.SOCCER_ADMIN_SECRET);
-// Convert the game end time in Frisco (America/Denver) to UTC, accounting for DST.
-export function gameEndTimestamp(session) {
-  const local = `${session.date}T${session.end}:00`;
+// Convert Frisco wall time to UTC for calendar exports and game cutoffs.
+function mountainTimestamp(day, time) {
+  const local = `${day}T${time}:00`;
   const [date, clock] = local.split("T");
   const [y, mo, d] = date.split("-").map(Number);
   const [h, mi] = clock.split(":").map(Number);
@@ -41,6 +41,7 @@ export function gameEndTimestamp(session) {
   }
   return guess;
 }
+export const gameEndTimestamp = session => mountainTimestamp(session.date,session.end);
 export const isArchived = (session, nowMs = Date.now()) =>
   nowMs >= gameEndTimestamp(session) + 24 * 60 * 60 * 1000;
 
@@ -78,7 +79,7 @@ function impactReport() {
   };
 }
 
-export function createAPI({ read, save, all, now = () => Date.now() }) {
+export function createAPI({ read, save, all, backupService, now = () => Date.now() }) {
   const recordEvent = async (action, who, detail) =>
     save("audit/" + Date.now() + "-" + randomUUID(), {
       action,
@@ -123,6 +124,32 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
       if (method === "OPTIONS") return json({ ok: true });
       const body = method === "POST" ? JSON.parse(event.body || "{}") : {};
       const action = method === "GET" ? "list" : body.action;
+      if (["adminBackupStatus","adminBackupNow","adminAttendanceReport"].includes(action)) {
+        if (!adminOK(body)) return json({error:"Incorrect admin password."},403);
+        if (action !== "adminAttendanceReport") {
+          const backups = backupService();
+          return json(await (action==="adminBackupNow" ? backups.run("manual") : backups.status()));
+        }
+        const {from="",to=""} = body;
+        const valid = d => typeof d==="string" && (!d || (/^\d{4}-\d\d-\d\d$/.test(d) &&
+          Number.isFinite(Date.parse(d)) && new Date(d).toISOString().startsWith(d)));
+        if (!valid(from) || !valid(to) || (from && to && from>to))
+          return json({error:"Check the date range."},400);
+        const instant = now();
+        const games = (await all("sessions/")).filter(s=>s.status==="open" && gameEndTimestamp(s)<=instant &&
+          (!from || s.date>=from) && (!to || s.date<=to))
+          .sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+        const rows = [];
+        for (const game of games) {
+          for (const r of await roster(game.id)) {
+            if (r.status!=="confirmed") continue;
+            rows.push([game.date, game.start, game.end, game.location, r.name,
+              r.substitute ? "substitute" : "regular",
+              r.attended===true ? "Attended" : r.noShow && r.attended===false ? "No-show" : "Unmarked"]);
+          }
+        }
+        return json({rows});
+      }
       if (["adminVenues","adminVenueSave","adminVenueImages","adminVenueRemove"].includes(action)) {
         if (!adminOK(body)) return json({ error: "Incorrect admin password." }, 403);
         return await venueRequest(body,{read,save,all,json});
@@ -180,11 +207,13 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
                 pending.push(r.promotion.id);
             }
           }
+          const endsAt = gameEndTimestamp(s);
           output.push({
             ...s, archived: isArchived(s, now()),
+            startsAt: mountainTimestamp(s.date,s.start), endsAt,
             myStatus: mine?.status || null,
             ...(mine?.status === "confirmed" ? {mySubstitute:!!mine.substitute, myMove:mine.promotion?.from} : {}),
-            ended: gameEndTimestamp(s) <= instant,
+            ended: endsAt <= instant,
             confirmed: confirmed.map(r => ({ name: r.name, ...(r.substitute ? {substitute:true} : {}) })),
             waitlist: waitlist.map(r => ({ name: r.name })),
             confirmedCount: confirmed.length,
