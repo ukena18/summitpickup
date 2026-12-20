@@ -173,12 +173,23 @@ html:not(:lang(en)) :is(h1,h2,h3,button,.pill,.impact-stats dt,.home-primary,.ho
   .home-nav{order:3;width:100%;margin:0;flex-wrap:wrap;justify-content:center}
   .home-nav button{padding:8px;font-size:14px}
 }
-@media(max-width:520px){
-  #language{font-size:13px;padding:6px;max-width:100px}
+.nav-short{display:none}
+@media(max-width:600px){
+  header{padding:5px 12px 6px}
+  .header-inner{gap:3px 7px}
   .site-brand{min-width:0;flex:1}
-  .site-brand .club-logo{max-width:100%;height:auto}
-  html:not(:lang(en)) .home-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
-  html:not(:lang(en)) .home-nav button{white-space:normal;padding:7px 3px}
+  .site-brand .club-logo{width:104px;height:auto;display:block}
+  #language,.organizer-cog{height:38px;min-height:38px;border-radius:10px}
+  #language{font-size:13px;padding:4px 6px;max-width:106px}
+  .organizer-cog{width:38px}
+  .organizer-cog svg{width:19px;height:19px}
+  .home-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+  .home-nav button{font-size:clamp(12px,3.5vw,14px);min-height:36px;padding:5px 1px;border-radius:9px;white-space:normal}
+  .nav-full{display:none}
+  .nav-short{display:inline}
+  #games .row:has(> #gamesHeading){align-items:center;gap:6px;margin:0 0 8px}
+  #games #gamesHeading{font-size:clamp(17px,5vw,21px)}
+  #gamesHeading + button{font-size:13px;padding:8px 10px;min-height:36px}
 }
 
 /* Game-day information */
@@ -373,8 +384,30 @@ body:has(#adminDrawer[open]){overflow:hidden}
   .admin-title p{margin-top:12px}
   #adminMenu button{min-height:49px}
 }
-@media(max-width:540px){
-  .admin-title .admin-head{display:grid;grid-template-columns:auto 1fr;gap:3px 12px}
-  #drawerToggle{grid-row:span 2}
-  .admin-title .pill{background:none;padding:0;justify-self:start}
+@media(max-width:600px){
+  .admin-title.panel{padding:8px 10px;margin-bottom:12px;border-radius:13px}
+  .admin-title .admin-head{gap:9px;flex-wrap:nowrap;align-items:center}
+  #drawerToggle{min-height:40px;width:40px;padding:10px;flex:none}
+  .admin-title h2{font-size:clamp(16px,4.5vw,19px);line-height:1.2}
+  .admin-title .pill{font-size:11px;padding:4px 7px;white-space:nowrap}
+  .admin-title p{display:none}
+  #supportAdmin > .row:first-child{gap:6px;align-items:center}
+  #supportAdmin > .row:first-child h2{font-size:clamp(16px,4.6vw,20px)}
+  #supportVisibility{font-size:11px;padding:4px 7px}
+  #adminDrawer{width:min(288px,86vw);padding-inline:12px}
+  #adminMenu button{font-size:14px;min-height:44px;padding:9px 12px}
+  #adminMenu .support-tabs,#adminMenu .admin-actions{gap:2px;margin-top:7px;padding-top:7px}
+}
+
+.record-switch{display:flex;gap:4px;background:#1c1918;border-radius:12px;padding:4px;margin:16px 0}
+.record-switch button{flex:auto;font-size:14px;padding:10px}
+.record-switch button[aria-pressed=false]{background:transparent;color:#ebdacf}
+#giftForm select{margin-top:6px}
+#giftStatus{color:#ffbc8c}
+.gift-entry{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #584a42;padding:12px 0;overflow-wrap:anywhere}
+.gift-entry button{flex:none;padding:10px;font-size:13px}
+@media(max-width:480px){
+  #invoiceDialog .invoice-heading img{display:none}
+  #giftForm .invoice-buttons button{flex:auto}
+  .gift-entry{align-items:flex-start;flex-direction:column}
 }

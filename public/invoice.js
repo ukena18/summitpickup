@@ -3,12 +3,16 @@
   dialog.id = 'invoiceDialog';
   dialog.setAttribute('aria-labelledby', 'invoiceTitle');
   dialog.innerHTML = `
-    <form autocomplete="off">
       <div class="invoice-heading">
         <img class="footer-logo" src="/branding/summit-footy.png" alt="Summit Pickup Footy">
-        <h2 id="invoiceTitle">Create invoice</h2>
+        <h2 id="invoiceTitle">Invoices & contributions</h2>
         <button type="button" class="secondary" id="closeInvoice" aria-label="Close invoice">×</button>
       </div>
+      <div class="record-switch">
+        <button type="button" id="billMode" aria-pressed="true">Invoice</button>
+        <button type="button" id="giftMode" aria-pressed="false">In-kind & volunteer</button>
+      </div>
+    <form autocomplete="off" id="billForm">
       <label>Bill to<input name="recipient" required maxlength="100" placeholder="Person or organization"></label>
       <div class="invoice-meta">
         <label>Invoice number<input name="number" required maxlength="32" pattern="[A-Za-z0-9_\\-]+" title="Use letters, numbers, underscores or hyphens"></label>
@@ -22,14 +26,157 @@
         <button type="button" class="secondary" id="resetInvoice">New invoice</button>
         <button type="submit">Download PDF</button>
       </div>
-    </form>`;
+    </form>
+    <section id="giftPanel" class="hide">
+      <form autocomplete="off" id="giftForm">
+        <button type="button" class="secondary" id="websiteHours">Website development · 12 hours</button>
+        <label>Contribution type<select name="kind">
+          <option value="services">In-kind services</option>
+          <option value="goods">In-kind goods</option>
+          <option value="volunteer">General volunteer hours</option>
+        </select></label>
+        <label>Contributor<input name="donor" required maxlength="100" placeholder="Person or organization"></label>
+        <div class="invoice-meta">
+          <label><span id="giftStart">Start date</span><input type="date" name="start" required></label>
+          <label id="giftEnd">End date<input type="date" name="end" required></label>
+        </div>
+        <label>Description<input name="description" required maxlength="320"></label>
+        <div class="invoice-meta">
+          <label><span id="giftUnits">Hours</span><input name="units" type="number" inputmode="decimal" required min="0.01" step="0.01" max="100000"></label>
+          <label id="giftPrice"><span id="giftRate">Hourly rate (USD, optional)</span><input name="rate" type="number" inputmode="decimal" min="0.01" max="999999.99" step="0.01"></label>
+        </div>
+        <label id="giftBasis">Estimate source<input name="basis" maxlength="160" placeholder="Rate sheet, quote or comparable price"></label>
+        <label>Supporting reference (optional)<input name="evidence" maxlength="220" placeholder="Timesheet, project link or receipt number"></label>
+        <div class="invoice-total"><span>Amount due</span><strong>$0.00</strong></div>
+        <p id="giftEstimate" class="small muted"></p>
+        <p class="small muted">Save only donated work or goods. Use an invoice if payment is still expected.</p>
+        <div class="invoice-buttons">
+          <button type="reset" class="secondary">Clear form</button>
+          <button id="saveGift">Save record & download PDF</button>
+        </div>
+      </form>
+      <p id="giftStatus" role="status"></p>
+      <h3>Saved contributions</h3>
+      <div id="giftList"></div>
+    </section>`;
   document.body.append(dialog);
   siteLanguage.bind(dialog);
-  const form = dialog.querySelector('form');
+  const form = $('billForm');
   const fields = form.elements;
   const rows = dialog.querySelector('#invoiceItems');
   const submit = form.querySelector('[type=submit]');
   const money = new Intl.NumberFormat('en-US', { style:'currency', currency:'USD' });
+  const gift=$('giftForm'), f=gift.elements;
+  const types={services:'In-kind services', goods:'In-kind goods', volunteer:'General volunteer hours'};
+  let records=[], generation=0, busy=false;
+  function giftTotals(){
+    const goods=f.kind.value==='goods', volunteer=f.kind.value==='volunteer';
+    $('giftUnits').textContent=tr(goods?'Quantity':'Hours');
+    $('giftStart').textContent=tr(goods?'Date received':'Start date');
+    f.end.disabled=goods;
+    $('giftEnd').classList.toggle('hide',goods);
+    f.end.min=f.start.value;
+    f.units.min=f.units.step=goods?'1':'0.01';
+    $('giftPrice').classList.toggle('hide',volunteer);
+    f.rate.disabled=volunteer;
+    $('giftRate').textContent=tr(goods?'Unit value (USD, optional)':'Hourly rate (USD, optional)');
+    const estimate=!volunteer && f.rate.value!=='';
+    f.basis.required=estimate;
+    $('giftBasis').classList.toggle('hide',!estimate);
+    const cents=Math.round(Math.round(f.units.value*100)*Math.round(f.rate.value*100)/100);
+    $('giftEstimate').textContent=estimate && f.units.value ? tr('Estimated value')+' · '+money.format(cents/100):'';
+  }
+  function drawRecords(){
+    const list=$('giftList');
+    list.replaceChildren();
+    if(!records.length)list.textContent=tr('No saved contributions yet.');
+    for(const r of records){
+      const row=document.createElement('div');
+      row.className='gift-entry';
+      const info=document.createElement('div'), title=document.createElement('strong'), details=document.createElement('div');
+      title.textContent=r.donor+' · '+r.description;
+      details.className='small muted';
+      details.textContent=r.start+(r.start===r.end?'':' – '+r.end)+' · '+tr(types[r.kind])+' · '+r.units/100+' '+tr(r.kind==='goods'?'Items':'Hours')+(r.total===null?'':' · '+money.format(r.total/100));
+      const button=document.createElement('button');
+      button.type='button';button.className='secondary';button.textContent=tr('Download PDF');
+      button.onclick=()=>downloadRecord(r,button);
+      info.append(title,details);row.append(info,button);list.append(row);
+    }
+  }
+  async function downloadRecord(record,button){
+    const token=generation;
+    button.disabled=true;
+    try{
+      const response=await fetch('/.netlify/functions/invoice',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({contributionId:record.id,adminSecret:organizerSecret})});
+      if(!response.ok || !response.headers.get('content-type')?.includes('application/pdf'))throw Error();
+      const blob=await response.blob();
+      if(token!==generation)return;
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(blob);
+      link.download='Contribution-'+record.start+'-'+record.id.slice(0,8)+'.pdf';
+      document.body.append(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+    }catch{
+      if(token===generation)$('giftStatus').textContent=tr('Record saved. Retry the PDF from Saved contributions.');
+    }finally{button.disabled=false}
+  }
+  function mode(inKind){
+    $('billMode').setAttribute('aria-pressed',String(!inKind));
+    $('giftMode').setAttribute('aria-pressed',String(inKind));
+    form.classList.toggle('hide',inKind);
+    $('giftPanel').classList.toggle('hide',!inKind);
+  }
+  $('billMode').onclick=()=>mode(false);
+  $('giftMode').onclick=async()=>{
+    mode(true);giftTotals();
+    if(busy)return;
+    const token=++generation;
+    $('giftStatus').textContent=tr('Loading…');
+    try{
+      const result=await api({action:'adminContributions',adminSecret:organizerSecret});
+      if(token!==generation)return;
+      records=result.records;drawRecords();$('giftStatus').textContent='';
+    }catch(err){if(token===generation)$('giftStatus').textContent=tr(err.message)}
+  };
+  function clearEstimate(){f.rate.value='';f.basis.value='';giftTotals()}
+  f.kind.onchange=clearEstimate;
+  f.start.onchange=()=>{if(!f.end.value || f.end.value<f.start.value)f.end.value=f.start.value;giftTotals()};
+  gift.oninput=giftTotals;
+  gift.onreset=()=>queueMicrotask(giftTotals);
+  $('websiteHours').onclick=()=>{
+    f.kind.value='services';f.units.value='12';
+    f.description.value=tr('Website development for Summit Pickup Footy');
+    clearEstimate();f.donor.focus();
+  };
+  gift.onsubmit=async event=>{
+    event.preventDefault();
+    if(busy||!organizerSecret)return;
+    busy=true;
+    const token=++generation;
+    const input={action:'adminContributionSave',adminSecret:organizerSecret,kind:f.kind.value,donor:f.donor.value,
+      description:f.description.value,start:f.start.value,end:f.end.disabled?f.start.value:f.end.value,
+      units:Math.round(f.units.value*100),rate:f.rate.disabled||!f.rate.value?null:Math.round(f.rate.value*100),
+      basis:f.basis.value,evidence:f.evidence.value};
+    $('giftStatus').textContent=tr('Creating PDF…');
+    for(const control of gift.querySelectorAll('input,select,button'))control.disabled=true;
+    try{
+      const {record}=await api(input);
+      if(token!==generation)return;
+      records.unshift(record);drawRecords();gift.reset();
+      $('giftStatus').textContent=tr('Record saved.');
+      await downloadRecord(record,$('saveGift'));
+    }catch(err){if(token===generation)$('giftStatus').textContent=tr(err.message)}
+    finally{
+      busy=false;
+      for(const control of gift.querySelectorAll('input,select,button'))control.disabled=false;
+      giftTotals();
+    }
+  };
+  document.addEventListener('languagechange',()=>{giftTotals();drawRecords()});
+  document.addEventListener('adminlogout',()=>{
+    generation++;records=[];gift.reset();mode(false);$('giftList').replaceChildren();$('giftStatus').textContent='';
+  });
   let controller;
   function getItems() {
     return Array.from(rows.children, row => ({
@@ -69,6 +216,7 @@
   $('makeInvoice').onclick = () => {
     if (!organizerSecret || $('admin').classList.contains('hide')) return;
     dialog.showModal();
+    if (!$('giftPanel').classList.contains('hide')) return;
     if (!rows.children.length) reset();
   };
   $('closeInvoice').onclick = () => dialog.close();

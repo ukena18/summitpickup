@@ -12,6 +12,13 @@ export default async function invoice(request) {
   if (request.method !== "POST") return error("Use POST.", 405);
   const body = await request.json().catch(() => null);
   if (!body || !organizerAuthorized(body)) return error("Please sign in as an admin.", 403);
+  if (body.contributionId) {
+    if (!/^[a-f0-9-]{36}$/.test(body.contributionId)) return error("Invalid record.");
+    const {repository} = await import("../lib/repository.js");
+    const record = await repository().read("contributions/"+body.contributionId,null);
+    if (!record) return error("Record not found.",404);
+    return render({},record);
+  }
   const { recipient, number, date, items } = body;
   if (!validText(recipient, 100) || !validText(number, 32) || !/^[A-Za-z0-9_-]+$/.test(number))
     return error("Check the recipient and invoice number.");
@@ -24,7 +31,10 @@ export default async function invoice(request) {
     return error("Check each description and cost. Include up to 100 items.");
   const total = items.reduce((sum, item) => sum + item.cents, 0);
   if (!total) return error("Enter a total greater than zero.");
+  return render({ recipient,number,date,items,total });
+}
 
+async function render({ recipient,number,date,items,total },record) {
   try {
     const doc = await PDFDocument.create();
     const font = await doc.embedFont(StandardFonts.Helvetica);
@@ -32,7 +42,7 @@ export default async function invoice(request) {
     const logo = await doc.embedPng(await readFile("public/branding/summit-footy.png"));
     const ink = rgb(.07,.15,.2), accent = rgb(.61,.29,.09), muted = rgb(.32,.37,.4);
     const white = rgb(1,1,1);
-    doc.setTitle("Summit Pickup Footy – Invoice " + number);
+    if (!record) doc.setTitle("Summit Pickup Footy – Invoice " + number);
     let page, y;
     function text(value, x, top, size=11, face=font, color=ink, right=false) {
       if (right) x -= face.widthOfTextAtSize(value, size);
@@ -73,6 +83,50 @@ export default async function invoice(request) {
       text("DESCRIPTION",58,y+20,10,bold,white);
       text("COST (USD)",554,y+20,10,bold,white,true);
       y+=55;
+    }
+    if(record){
+      const r=record, goods=r.kind==="goods", volunteer=r.kind==="volunteer";
+      const title=volunteer?"VOLUNTEER HOURS":goods?"IN-KIND GOODS":"IN-KIND SERVICES";
+      const reference=r.id.slice(0,8).toUpperCase();
+      doc.setTitle("Summit Pickup Footy - "+title+" "+reference);
+      page=doc.addPage([612,792]);
+      page.drawImage(logo,{x:31,y:638,width:172,height:172});
+      text(title,566,60,22,bold,ink,true);
+      text("Contribution record    /    "+reference,566,81,11,bold,accent,true);
+      text("Recorded "+r.created.slice(0,10)+" UTC",566,100,10,font,muted,true);
+      text("Summit Pickup Footy   /   Frisco, Colorado",46,136,12,bold);
+      y=162;
+      function field(label,value){
+        text(label,46,y,9,bold,accent);
+        y+=16;
+        for(const line of wrap(value,font,10,514)){text(line,46,y,10);y+=12}
+        y+=7;
+      }
+      field("CONTRIBUTOR",r.donor);
+      field(goods?"DATE RECEIVED":"SERVICE PERIOD",r.start===r.end?r.start:r.start+" to "+r.end);
+      field(goods?"GOODS RECEIVED":"WORK PERFORMED",r.description);
+      page.drawRectangle({x:46,y:792-y-52,width:520,height:52,color:ink});
+      const metric=(label,value,x)=>{
+        text(label,x,y+17,9,bold,white);
+        text(value,x,y+38,12,bold,white);
+      };
+      metric(goods?"QUANTITY":"HOURS",String(r.units/100),58);
+      if(!volunteer){
+        metric(goods?"EST. UNIT VALUE":"EST. HOURLY RATE",r.rate===null?"Unspecified":money.format(r.rate/100),165);
+        metric("EST. VALUE",r.total===null?"Unspecified":money.format(r.total/100),310);
+      }
+      metric("AMOUNT DUE","$0.00",469);
+      y+=76;
+      if(r.basis)field("ESTIMATE SOURCE",r.basis);
+      field("SUPPORTING RECORDS",r.evidence || "No reference provided");
+      text("For internal records. No payment requested. This record does not establish grant eligibility.",46,644,10,font,muted);
+      for(const x of [46,316]){
+        page.drawLine({start:{x,y:98},end:{x:x+245,y:98},color:muted,thickness:.7});
+        text(x===46?"Contributor signature and date":"Organization reviewer signature and date",x,710,10,font,muted);
+      }
+      text("Record ID   "+r.id,46,752,9,font,muted);
+      return new Response(await doc.save(),{headers:{...headers,"Content-Type":"application/pdf",
+        "Content-Disposition":'attachment; filename="Contribution-'+reference+'.pdf"'}});
     }
     beginPage();
     for (const item of items) {

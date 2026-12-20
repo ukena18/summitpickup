@@ -1,6 +1,7 @@
 import { randomUUID, createHash, timingSafeEqual } from "node:crypto";
 import { supportRequest } from "./support.mjs";
 import { venueRequest } from "./venues.mjs";
+import { contributions } from "./contributions.mjs";
 
 // Bump with the signup notice in public/index.html when terms change.
 const policyVersion = "player-v1";
@@ -124,6 +125,10 @@ export function createAPI({ read, save, all, backupService, now = () => Date.now
       if (method === "OPTIONS") return json({ ok: true });
       const body = method === "POST" ? JSON.parse(event.body || "{}") : {};
       const action = method === "GET" ? "list" : body.action;
+      if (action==="adminContributionSave" || action==="adminContributions") {
+        if (!adminOK(body)) return json({error:"Incorrect admin password."},403);
+        return await contributions(body,{save,all,json,now});
+      }
       if (["adminBackupStatus","adminBackupNow","adminAttendanceReport"].includes(action)) {
         if (!adminOK(body)) return json({error:"Incorrect admin password."},403);
         if (action !== "adminAttendanceReport") {
