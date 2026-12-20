@@ -42,11 +42,11 @@ const gameDay = (() => {
       <section><img src="/venues/high-school/entrance.jpg" alt="${tr('Indoor turf · Door 28')}">
         <h3>Summit High School · Frisco</h3><b>${tr('Indoor turf')}</b>
         <p>${tr('From the lot off Alpensee Drive, follow the sidewalk to Door 28 marked VESTIBULE.')}</p>
-        ${button('entrance','Door 28 · Map & photos')}</section>
+        ${button('entrance','Door 28 · Map & photos')}${gear('Indoor turf')}</section>
       <section><img src="/previews/9878d49c-4862-4714-bfb1-bca13f19e9b2.jpeg.420.jpg" alt="${tr('Outdoor game example')}">
         <small>${tr('Outdoor game example')}</small><h3>Peninsula · Frisco Adventure Park</h3><b>${tr('Outdoor grass')}</b>
         <p>${tr('Parking at Frisco Adventure Park, 621 Recreation Way. Check the game listing for your assigned field.')}</p>
-        <a href="https://www.townoffrisco.com/things-to-do/parks/peninsula-multi-purpose-ball-field/" target="_blank" rel="noopener">${tr('Field details ↗')}</a></section>
+        <a href="https://www.townoffrisco.com/things-to-do/parks/peninsula-multi-purpose-ball-field/" target="_blank" rel="noopener">${tr('Field details ↗')}</a>${gear('Outdoor')}</section>
     </div>`;
   }
   function open(title,html) {
@@ -94,7 +94,7 @@ const gameDay = (() => {
     if(!b)return;
     const s=sessions.find(game=>game.id===b.dataset.game);
     switch(b.dataset.day){
-      case 'venues': open('Venues & gear',directory()+gear('')); break;
+      case 'venues': open('Venues & gear',directory()); break;
       case 'entrance': $('entranceGuide').showModal(); break;
       case 'gear': if(s)open('What to bring','<strong>'+escapeHTML(s.location)+'</strong>'+gear(type(s)));break;
       case 'first': open('First-time player guide',`<h3>${tr('Before kickoff')}</h3>
@@ -113,9 +113,10 @@ const gameDay = (() => {
   async function weather(){
     const boxes=document.querySelectorAll('.forecast');
     if(!boxes.length || $('games').classList.contains('hide'))return;
+    for(const el of boxes) el.textContent=tr('Loading…');
     if(Date.now()>=expires){
       expires=Date.now()+900000;
-      forecast=fetch('https://api.open-meteo.com/v1/forecast?latitude=39.57&longitude=-106.1&hourly=temperature_2m,precipitation_probability,snowfall&temperature_unit=fahrenheit&timezone=America%2FDenver&forecast_days=7',{signal:AbortSignal.timeout(9000)})
+      forecast=fetch('https://api.open-meteo.com/v1/forecast?latitude=39.57&longitude=-106.1&hourly=temperature_2m,precipitation_probability,snowfall&temperature_unit=fahrenheit&timezone=America%2FDenver&forecast_days=7',{signal:AbortSignal.timeout?.(9000)})
         .then(r=>r.json()).then(data=>data.hourly).catch(()=>{expires=Date.now()+60000;return null});
     }
     const hours=await forecast;

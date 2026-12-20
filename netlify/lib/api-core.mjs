@@ -169,12 +169,15 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
                 !["offer","need"].includes(kind) || share !== true ||
                 typeof contact !== "string" || !/^\+?[0-9]{10,15}$/.test(contact))
               return json({error:"Check the ride details."},400);
-            player.ride = {town, kind, contact};
+            player.ride = {town, kind, contact, date:game.date, start:game.start, location:game.location};
           }
           await save(key, player);
         }
-        const rides = (await roster(id)).filter(r => r.status === "confirmed" && r.ride)
-          .map(r => ({...r.ride, name:r.name, mine:r.playerId === playerId}));
+        const rides = (await roster(id)).filter(r => r.status === "confirmed" && r.ride &&
+          r.ride.date === game.date && r.ride.start === game.start && r.ride.location === game.location)
+          .map(({ride, name, playerId:owner}) => ({
+            town:ride.town, kind:ride.kind, contact:ride.contact, name, mine:owner === playerId,
+          }));
         return json({rides});
       }
       if (action === "create" || action === "update") {
@@ -223,7 +226,10 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
               },
               409,
             );
-          Object.assign(s, { date, start, end, location, capacity }, settings);
+          // Older scheduling clients must not clear a cancellation by editing capacity.
+          Object.assign(s, { date, start, end, location, capacity });
+          if (body.alert !== undefined) Object.assign(s, settings);
+          else if (body.venue !== undefined) s.venue = venue;
           await save(sessionKey(s.id), s);
           await promote(s.id);
           await recordEvent("updated", "organizer", { sessionId: s.id, date, alert });
