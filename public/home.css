@@ -235,3 +235,11 @@ html:not(:lang(en)) :is(h1,h2,h3,button,.pill,.impact-stats dt,.home-primary,.ho
 #rideForm button{margin:0 6px 6px 0}
 #rideForm [role=alert]{color:#ffb8bb}
 @media(max-width:580px){.field-guide{grid-template-columns:1fr}}
+
+.rsvp-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rsvp-row strong{min-width:0;overflow-wrap:anywhere}
+.rsvp-row .danger{flex:none;max-width:49%;white-space:normal}
+@container (max-width:400px){
+  .rsvp-row{gap:8px;font-size:14px}
+  .rsvp-row .danger{padding:10px;font-size:13px}
+}

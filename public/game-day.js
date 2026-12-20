@@ -23,11 +23,9 @@ const gameDay = (() => {
     return `<button type="button" class="secondary" data-day="${action}" data-game="${escapeHTML(id)}">${tr(label)}</button>`;
   }
   function tools(s) {
-    const field=type(s);
+    if (!school(s) && (s.ended || s.status !== "open")) return alertBox(s);
     return alertBox(s)+`<div class="day-tools">
       ${school(s) ? `<button type="button" class="entrance-link" aria-label="${tr('Door 28 · Map & photos')}" aria-haspopup="dialog" onclick="$('entranceGuide').showModal()"><img loading="lazy" src="/venues/high-school/entrance.jpg" width="64" height="48" alt=""><span>${tr('Door 28 · Map & photos')}</span></button>` : ''}
-      ${field?'<b>'+tr(field)+'</b>':''}
-      ${button('first','First game?',s.id)}
       ${!s.ended && s.status==='open' ? `<a class="forecast" data-hour="${s.date}T${s.start.slice(0,2)}:00" href="https://forecast.weather.gov/MapClick.php?lat=39.57&amp;lon=-106.1" target="_blank" rel="noopener noreferrer">${tr('Forecast')} ↗</a>` : ''}
     </div>`;
   }
