@@ -370,3 +370,38 @@ test("snow alerts keep the roster, block new registrations and protect ride cont
   assert.equal((await call()).sessions[0].confirmedCount,2);
   assert.equal((await call()).sessions[0].status,"open");
 });
+
+test("support drafts, live snapshots, annual totals and volunteer privacy",async t=>{
+  const original=process.env.SOCCER_ADMIN_SECRET;
+  const adminSecret=process.env.SOCCER_ADMIN_SECRET=randomUUID();
+  t.after(()=>{if(original===undefined)delete process.env.SOCCER_ADMIN_SECRET;else process.env.SOCCER_ADMIN_SECRET=original});
+  const call=fixture();
+  const page={goal:250000,raised:8000,links:{once:"https://example.org/give"},sponsors:[{name:"Test sponsor"}],year:"2020"};
+  const volunteer={action:"supportVolunteer",name:"Test Volunteer",email:"volunteer@example.org",role:"games"};
+  const live=async()=> (await call({action:"supportPublic"})).page;
+  for(const action of ["supportAdmin","supportSave","supportPublish","supportRemove","supportHide"]){
+    assert.equal((await call({action,page})).status,403);
+  }
+  await call({action:"create",adminSecret,date:"2020-06-02",start:"17:00",end:"18:30",location:"Frisco",capacity:14});
+  const save=(action,page)=>call({action,page,adminSecret});
+  assert.equal((await save("supportSave",{...page,links:{once:"javascript:void(0)"}})).status,400);
+  assert.equal((await save("supportSave",{...page,sponsors:[{name:"X",logo:"data:text/html,test"}]})).status,400);
+  assert.equal((await save("supportSave",page)).published,false);
+  assert.equal(await live(),null);
+  assert.equal((await call(volunteer)).status,404);
+  assert.equal((await save("supportPublish",page)).published,true);
+  assert.equal((await live()).report.minutes,90);
+  assert.equal((await call(volunteer)).ok,true);
+  await save("supportSave",{...page,raised:12000});
+  assert.equal((await live()).raised,8000);
+  const admin=await call({action:"supportAdmin",adminSecret});
+  assert.equal(admin.draft.raised,12000);
+  assert.equal(admin.volunteers[0].email,volunteer.email);
+  assert.ok(!JSON.stringify(await live()).includes(volunteer.email));
+  assert.ok(!JSON.stringify(await call()).includes(volunteer.email));
+  await call({action:"supportRemove",adminSecret,id:admin.volunteers[0].id});
+  assert.deepEqual((await call({action:"supportAdmin",adminSecret})).volunteers,[]);
+  await call({action:"supportHide",adminSecret});
+  assert.equal(await live(),null);
+  assert.equal((await call({action:"supportAdmin",adminSecret})).draft.raised,12000);
+});

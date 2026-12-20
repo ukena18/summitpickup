@@ -243,3 +243,44 @@ html:not(:lang(en)) :is(h1,h2,h3,button,.pill,.impact-stats dt,.home-primary,.ho
   .rsvp-row{gap:8px;font-size:14px}
   .rsvp-row .danger{padding:10px;font-size:13px}
 }
+
+/* Support page and its private editor */
+.support-tabs,.support-actions,.sponsor-logos{display:flex;flex-wrap:wrap;gap:10px}
+.support-tabs{margin-top:18px;border-top:1px solid #52463e;padding-top:14px}
+.support-tabs [aria-pressed=false]{background:transparent;color:#e0cec2}
+.support-layout{display:grid;grid-template-columns:minmax(300px, .8fr) minmax(0,1.45fr);gap:24px;align-items:start}
+.support-layout>div{min-width:0}
+#support{max-width:980px;margin:auto}
+#supportAdmin,#support{overflow-wrap:anywhere;line-height:1.5}
+#supportAdmin h3,#support h3{margin:0 0 10px;font-size:20px}
+#supportAdmin h2{margin:0}
+#supportVisibility,.preview-heading,#supportFeedback,#supportMessage{color:#f2bc91}
+.preview-heading{margin:0 0 12px}
+.preview-heading a{color:inherit}
+#supportAdmin form,#support form{max-width:none}
+#supportEditor details,.sponsor-entry{border-top:1px solid #574639;padding:15px 0}
+#supportEditor summary{color:#f3ccae;font-weight:700}
+#supportEditor input,#supportAdmin select,#support select{width:100%;min-width:0;margin-top:4px;background:#1b1918;border:1px solid #594f48;color:#fff1e7;padding:10px;border-radius:9px;font:inherit}
+#supportEditor input[type=file]{font-size:13px}
+.fund-inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fund-inputs label{min-width:0}
+.support-hero.panel{background:linear-gradient(100deg,#171412fa 10%,#211b17e6 52%,#15131180),url('/previews/20240924_175040.jpg.1200.jpg') center 55%/cover;padding:clamp(20px,4vw,46px);border-color:#76563f}
+.support-hero .home-eyebrow{color:#ffc493}
+.support-hero.panel h2,#supportAdmin .support-hero h2{font-size:clamp(29px,3.5vw,48px);max-width:21ch;line-height:1.08;letter-spacing:-.035em;margin:15px 0}
+.support-hero p{max-width:48ch;color:#fff2e9}
+.support-actions{margin-top:16px}
+.support-actions button,.support-actions a{font-size:15px}
+.support-actions button:disabled{opacity:.65;cursor:default}
+.sponsor-actions>*{flex:1 1 155px;text-align:center}
+.fund-meter{margin-top:24px;background:#161312cc;padding:16px;border:1px solid #76563f;border-radius:12px}
+.fund-meter strong{color:#ffbf8b}
+.fund-meter progress{width:100%;height:12px;accent-color:#efab77}
+.sponsor-logos>div{flex:1 1 120px;text-align:center;padding:14px;background:#191716;border-radius:10px}
+.sponsor-logos img{width:100%;height:70px;object-fit:contain;display:block;margin-bottom:10px}
+.annual-report .impact-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.volunteer-form label{display:grid;gap:6px}
+@media(max-width:900px){.support-layout{grid-template-columns:minmax(0,1fr)}}
+@media print {
+  body:has(#supportPrint)>:not(#supportPrint),#supportPrint button{display:none!important}
+  body:has(#supportPrint),#supportPrint,#supportPrint *{background:white!important;color:#161616!important;box-shadow:none!important}
+}

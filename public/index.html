@@ -111,7 +111,7 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
     </div>
     <button type="button" class="home-primary" onclick="tab('games')">View upcoming games <span aria-hidden="true">↗</span></button>
   </section>
-  <section class="home-support"><div><span class="home-eyebrow">KEEP FOOTY GOING</span><h2>Built by community.</h2><p>Participation is free. Optional donations and volunteer support help make community soccer possible and keep it accessible. As volunteers and resources allow, we also support local community projects and educational opportunities.</p></div><div><span class="home-eyebrow">OUR ORGANIZERS</span><h3>Josh · Andre · Zack · John</h3></div></section>
+  <section class="home-support"><div><span class="home-eyebrow">KEEP FOOTY GOING</span><h2>Built by community.</h2><p>Participation is free. Optional donations and volunteer support help make community soccer possible and keep it accessible. As volunteers and resources allow, we also support local community projects and educational opportunities.</p><button class="hide" id="visitSupport" onclick="tab('support')">Support Us</button></div><div><span class="home-eyebrow">OUR ORGANIZERS</span><h3>Josh · Andre · Zack · John</h3></div></section>
   <address class="organizer-contacts" aria-label="Contact the organizers">
     <div><strong>Joshua Stock</strong><a href="tel:+18142411950">(814) 241-1950</a><a href="mailto:joshuabstock@gmail.com">joshuabstock@gmail.com</a></div>
     <div><strong>Andre Ayala-Chavez</strong><a href="tel:+19704061694">(970) 406-1694</a><a href="mailto:eaac10@icloud.com">eaac10@icloud.com</a></div>
@@ -151,7 +151,55 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
   <div id="viewerCounter" class="photo-viewer-counter" aria-live="polite"></div>
 </dialog>
 <section id="games" class="hide"><div class="layout"><div><div class="row"><h2 class="section-heading" id="gamesHeading">Upcoming games</h2><button class="secondary" onclick="load()">↻ Refresh</button></div>
-<p class="small muted">Check here before leaving. Only organizers cancel games.</p><p class="live-label" id="syncStatus" role="status">Updating player counts…</p><div id="gameList" aria-live="polite"><div class="panel">Loading games…</div></div></div><aside class="sidebar"><div class="panel"><h3 style="margin-top:0">Your player profile</h3><label for="playerName">Display name</label><input id="playerName" maxlength="100" placeholder="First name and last initial"><p class="small muted">Used when you register. Your registration belongs to this browser; don't clear its data if you need to cancel.</p><div id="myStats" class="help">Loading your games…</div></div><div class="panel"><strong>How it works</strong><p class="small muted">Browse upcoming games, register to play, or join the waitlist if a game is full. Cancel anytime to free your spot for someone else.</p></div></aside></div></section><section id="admin" class="hide"><div class="panel"><div class="admin-head"><div><h2>Admin dashboard</h2><p class="muted">Plan games, set capacity, and keep the group organized.</p></div><span class="pill">Josh · Andre · Zach · John</span></div><div class="admin-actions"><button type="button" id="makeInvoice">Create invoice</button><button class="secondary" onclick="audit()">Activity log</button><button class="secondary" onclick="lockAdmin()">Log out</button></div></div><section class="panel hide" id="impactPanel" aria-labelledby="impactTitle">
+<p class="small muted">Check here before leaving. Only organizers cancel games.</p><p class="live-label" id="syncStatus" role="status">Updating player counts…</p><div id="gameList" aria-live="polite"><div class="panel">Loading games…</div></div></div><aside class="sidebar"><div class="panel"><h3 style="margin-top:0">Your player profile</h3><label for="playerName">Display name</label><input id="playerName" maxlength="100" placeholder="First name and last initial"><p class="small muted">Used when you register. Your registration belongs to this browser; don't clear its data if you need to cancel.</p><div id="myStats" class="help">Loading your games…</div></div><div class="panel"><strong>How it works</strong><p class="small muted">Browse upcoming games, register to play, or join the waitlist if a game is full. Cancel anytime to free your spot for someone else.</p></div></aside></div></section><section id="admin" class="hide"><div class="panel"><div class="admin-head"><div><h2>Admin dashboard</h2><p class="muted">Plan games, set capacity, and keep the group organized.</p></div><span class="pill">Josh · Andre · Zach · John</span></div><div class="admin-actions"><button type="button" id="makeInvoice">Create invoice</button><button class="secondary" onclick="lockAdmin()">Log out</button></div><div class="support-tabs">
+  <button type="button" aria-pressed="true" aria-controls="adminOverview" id="overviewButton">Overview</button>
+  <button type="button" aria-pressed="false" aria-controls="schedulePanel" id="scheduleButton">Schedule a game</button>
+  <button type="button" aria-pressed="false" aria-controls="impactPanel" id="impactButton">Nonprofit impact</button>
+  <button type="button" aria-pressed="false" aria-controls="auditList" id="activityButton">Activity log</button>
+  <button type="button" aria-pressed="false" aria-controls="supportAdmin" id="supportButton">Support Us</button>
+</div></div>
+<section id="supportAdmin" class="hide">
+  <div class="row"><h2>Donations &amp; sponsorships</h2><span class="pill" id="supportVisibility"></span></div>
+  <p id="supportMessage" role="status"></p>
+  <button id="supportRetry" class="hide">Retry</button>
+  <div id="supportWorkspace" class="support-layout hide">
+    <div>
+      <form id="supportEditor" class="panel">
+        <h3>Fundraising progress</h3>
+        <p class="small muted">Update totals manually in USD. Leave the goal at zero to hide the bar.</p>
+        <div class="fund-inputs">
+          <label>Goal<input id="fundGoal" type="number" min="0" max="999999999.99" step=".01" value="0"></label>
+          <label>Raised<input id="fundRaised" type="number" min="0" max="999999999.99" step=".01" value="0"></label>
+        </div>
+        <details open><summary>Donation &amp; sponsorship links</summary>
+          <p class="small muted">Paste secure checkout links. Set monthly billing with your provider. Empty options stay hidden on the public page.</p>
+          <div id="supportLinks"></div>
+        </details>
+        <details><summary>Local sponsors</summary>
+          <p class="small muted">Up to 8 logos. PNG, JPEG or WebP under 200 KB each.</p>
+          <div id="sponsorRows"></div>
+          <button id="addSponsor" type="button" class="secondary">+ Add sponsor</button>
+        </details>
+        <details open><summary>Annual impact report</summary>
+          <label>Year to share<select id="supportYear"><option value="">No public report</option></select></label>
+          <p class="small muted">Only totals for the selected year will be shared. Publish again to refresh them.</p>
+        </details>
+        <div class="support-actions">
+          <button id="saveSupport" type="submit">Save draft</button>
+          <button id="publishSupport" class="secondary" type="submit">Publish page</button>
+          <button id="hideSupport" type="button" class="danger hide">Make private</button>
+        </div>
+        <p id="supportFeedback" role="status"></p>
+      </form>
+      <section class="panel"><div class="row"><h3>Volunteer signups</h3><button id="refreshVolunteers" class="secondary">↻ Refresh</button></div>
+        <p class="small muted">Only admins can see contact details.</p><div id="volunteerInbox"></div>
+      </section>
+    </div>
+    <div><div class="row preview-heading"><strong>Page preview</strong><a id="supportShare" class="hide" href="#support" target="_blank" rel="noopener">Open public page ↗</a></div>
+    <div id="supportPreview"></div></div>
+  </div>
+</section>
+<section class="panel hide" id="impactPanel" aria-labelledby="impactTitle">
   <div class="admin-head">
     <h3 id="impactTitle">Nonprofit impact</h3>
     <select id="impactPeriod" aria-label="Impact reporting period"></select>
@@ -171,10 +219,10 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
     </details>
   </div>
 </section>
-<div class="panel"><h3 style="margin-top:0"><span id="editorHeading">Schedule a game</span></h3><p id="editNotice" class="hide">Editing an existing game. Current registrations stay in place.</p><form id="createForm"><div class="grid"><div><label for="date">Date</label><input id="date" type="date" required></div><div><label for="start">Start time</label><input id="start" type="time" value="18:00" required></div><div><label for="end">End time</label><input id="end" type="time" value="20:00" required></div><div><label for="capacity">Player limit</label><input id="capacity" type="number" min="2" max="100" value="15" required></div></div><label for="location">Location</label><input id="location" value="Frisco school gym" required list="venueChoices"><datalist id="venueChoices"><option value="Summit High School Indoor Turf Field"></option><option value="Peninsula Multi-Purpose Field, Frisco"></option></datalist><label for="venue">Field type</label><select id="venue"><option value="auto">Detect from location</option><option value="indoor">Indoor</option><option value="outdoor">Outdoor</option></select>
+<div id="schedulePanel" class="panel hide"><h3 style="margin-top:0"><span id="editorHeading">Schedule a game</span></h3><p id="editNotice" class="hide">Editing an existing game. Current registrations stay in place.</p><form id="createForm"><div class="grid"><div><label for="date">Date</label><input id="date" type="date" required></div><div><label for="start">Start time</label><input id="start" type="time" value="18:00" required></div><div><label for="end">End time</label><input id="end" type="time" value="20:00" required></div><div><label for="capacity">Player limit</label><input id="capacity" type="number" min="2" max="100" value="15" required></div></div><label for="location">Location</label><input id="location" value="Frisco school gym" required list="venueChoices"><datalist id="venueChoices"><option value="Summit High School Indoor Turf Field"></option><option value="Peninsula Multi-Purpose Field, Frisco"></option></datalist><label for="venue">Field type</label><select id="venue"><option value="auto">Detect from location</option><option value="indoor">Indoor</option><option value="outdoor">Outdoor</option></select>
 <label for="gameAlert">Game alert</label><select id="gameAlert"><option value="normal">On schedule</option><option value="watch">Weather watch</option><option value="snow">Cancelled due to snow</option><option value="cancelled">Game cancelled</option><option value="notice">Organizer update</option></select>
 <label for="gameNote">Public note (100 characters)</label><input id="gameNote" maxlength="100">
-<p class="small muted">Cancellations close signups and keep the roster. Choose On schedule to reopen.</p><p><button type="submit" id="saveGame">Publish game</button> <button type="button" id="cancelEdit" class="secondary hide" onclick="resetEditor()">Cancel edit</button></p></form></div><div class="panel"><h3 style="margin-top:0">Manage scheduled games</h3><div id="adminGames"><p class="muted">No games loaded yet.</p></div></div><div class="panel"><h3 style="margin-top:0">Game archive & attendance</h3><p class="small muted">Past games are kept here. Check who actually showed up and see your attendance totals.</p><div id="archiveGames"><p class="muted">Log in to load archived games.</p></div></div><div id="auditList" class="panel hide"></div></section></main>
+<p class="small muted">Cancellations close signups and keep the roster. Choose On schedule to reopen.</p><p><button type="submit" id="saveGame">Publish game</button> <button type="button" id="cancelEdit" class="secondary hide" onclick="resetEditor();selectAdminPanel($('overviewButton'))">Cancel edit</button></p></form></div><div id="adminOverview"><div class="panel"><h3 style="margin-top:0">Manage scheduled games</h3><div id="adminGames"><p class="muted">No games loaded yet.</p></div></div><div class="panel"><h3 style="margin-top:0">Game archive & attendance</h3><p class="small muted">Past games are kept here. Check who actually showed up and see your attendance totals.</p><div id="archiveGames"><p class="muted">Log in to load archived games.</p></div></div></div><div id="auditList" class="panel hide" aria-live="polite"></div></section><section id="support" class="hide"></section></main>
 <dialog id="loginDialog" aria-labelledby="loginTitle"><button type="button" class="dialog-close" onclick="$('loginDialog').close()" aria-label="Close">×</button><h2 id="loginTitle">Admin</h2><p class="muted">Enter your password to manage games and attendance.</p><form id="loginForm"><label for="adminSecret">Password</label><input id="adminSecret" type="password" autocomplete="current-password" required><p id="loginError" class="dialog-error" role="alert"></p><div class="row"><button type="submit" id="unlockButton">Log in</button></div></form></dialog>
 <dialog id="registerDialog" aria-labelledby="registerTitle"><button type="button" class="dialog-close" onclick="$('registerDialog').close()" aria-label="Close">×</button><span class="date-chip">YOUR NEXT GAME</span><h2 id="registerTitle">Register to play</h2><p id="registerDetails" class="muted"></p><p id="registerCount" class="help"></p><form id="registerForm"><label for="registerName">Your display name</label><input id="registerName" required minlength="2" maxlength="100" autocomplete="name" placeholder="First name and last initial"><p class="small muted">Your name appears on the roster. Use this browser to cancel your spot.</p><label for="registerPhone">Contact phone number</label><input id="registerPhone" type="tel" autocomplete="tel" required maxlength="40" aria-describedby="phoneHelp"><p id="phoneHelp" class="small muted">Only organizers can see your number to contact you about this game. Enter a 10-digit US number or include your country code starting with +.</p>
 <p id="policyAgreement" data-version="player-v1">By signing up, you agree to our <a href="/player-policies.html" target="_blank" rel="noopener" aria-label="Player policies (opens in a new tab)">player policies ↗</a>. Please <a href="https://signathing.com/t/8EijTXbfhSDRkVYpzGQpnYW-" target="_blank" rel="noopener noreferrer" aria-label="Sign the waiver (opens in a new tab)">sign the waiver ↗</a> before playing.</p>
@@ -182,14 +230,15 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
 const $=id=>document.getElementById(id), key='summit-soccer-identity';let identity;try{identity=JSON.parse(localStorage.getItem(key))}catch{}if(!identity?.id||!identity?.secret){identity={id:crypto.randomUUID(),secret:crypto.randomUUID()+crypto.randomUUID(),name:''};localStorage.setItem(key,JSON.stringify(identity))} $('playerName').value=identity.name||'';$('playerName').addEventListener('change',()=>{identity.name=$('playerName').value.trim();localStorage.setItem(key,JSON.stringify(identity))});
 const today=new Date();let sessions=[];const fmtDate=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 let organizerSecret='',editingId=null,registrationId=null,adminSessions=[];
-function toggleOrganizer(){tab($('admin').classList.contains('hide')?'admin':'games')}function tab(name){if(name==='admin'&&!organizerSecret){$('loginError').textContent='';$('loginDialog').showModal();return;}$('message').textContent='';for(const n of ['home','photos','about','games','admin'])$(''+n).classList.toggle('hide',n!==name);for(const n of ['home','photos','about','games']){const b=$(n+'Tab');if(name===n)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}document.dispatchEvent(new CustomEvent('pagechange',{detail:name}));if(name==='home'||name==='games')load(true);if(name!=='admin')window.scrollTo(0,0);const cog=$('adminTab');cog.classList.toggle('is-active',name==='admin');cog.setAttribute('aria-pressed',String(name==='admin'));cog.setAttribute('aria-label',name==='admin'?tr('Return to upcoming games'):tr('Open organizer tools'));cog.title=name==='admin'?tr('Back to games'):tr('Organizer tools')}function message(s){$('message').textContent=tr(s);window.scrollTo({top:0,behavior:'smooth'})}function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toggleOrganizer(){tab($('admin').classList.contains('hide')?'admin':'games')}function tab(name){if(name==='admin'&&!organizerSecret){$('loginError').textContent='';$('loginDialog').showModal();return;}$('message').textContent='';for(const n of ['home','photos','about','games','admin','support'])$(''+n).classList.toggle('hide',n!==name);for(const n of ['home','photos','about','games']){const b=$(n+'Tab');if(name===n)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}document.dispatchEvent(new CustomEvent('pagechange',{detail:name}));if(name==='home'||name==='games')load(true);if(name!=='admin')window.scrollTo(0,0);const cog=$('adminTab');cog.classList.toggle('is-active',name==='admin');cog.setAttribute('aria-pressed',String(name==='admin'));cog.setAttribute('aria-label',name==='admin'?tr('Return to upcoming games'):tr('Open organizer tools'));cog.title=name==='admin'?tr('Back to games'):tr('Organizer tools')}function message(s){$('message').textContent=tr(s);window.scrollTo({top:0,behavior:'smooth'})}function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function api(body){const r=await fetch('/.netlify/functions/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});let j;try{j=await r.json()}catch{throw Error('Backend unavailable (HTTP '+r.status+'). Check Netlify Functions deployment.')}if(!r.ok)throw Error(tr(j.error)||tr('Request failed'));return j}
 let loading=null,registering=false;
 let impactData = null;
 function updateImpact(report) {
   const period = $('impactPeriod');
-  $('impactPanel').classList.toggle('hide', !organizerSecret);
+
   impactData = report;
+  document.dispatchEvent(new Event('impactchange'));
   if (!report) {
     period.replaceChildren();
     period.hidden = true;
@@ -285,10 +334,23 @@ function updateRegistration(){if(!registrationId)return;const game=sessions.find
 $('registerForm').addEventListener('submit',async e=>{e.preventDefault();const button=$('registerSubmit');if(button.disabled)return;registering=true;button.disabled=true;const name=$('registerName').value.trim();if(name.length<2){$('registerError').textContent=tr('Enter at least two characters.');button.disabled=false;registering=false;return}try{const result=await api({action:'register',policyVersion:$('policyAgreement').dataset.version,sessionId:registrationId,name,phone:$('registerPhone').value,playerId:identity.id,playerSecret:identity.secret});$('registerPhone').value='';identity.name=name;localStorage.setItem(key,JSON.stringify(identity));$('playerName').value=name;$('registerDialog').close();const refreshed=await load(true);message((result.status==='confirmed'?tr('You’re registered!'):tr('You joined the waitlist.'))+(refreshed?'':tr(' Counts update when the connection returns.')))}catch(e){$('registerError').textContent=tr(e.message)}finally{registering=false;updateRegistration()}});
 async function cancel(id){if(!confirm(tr('Cancel your registration?')))return;try{await api({action:'cancel',sessionId:id,playerId:identity.id,playerSecret:identity.secret});await load();message(tr('Registration cancelled.'))}catch(e){message(e.message)}}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('unlockButton').disabled=true;$('loginError').textContent='';try{const secret=$('adminSecret').value;await api({action:'login',adminSecret:secret});organizerSecret=secret;$('adminSecret').value='';$('loginDialog').close();tab('admin');await load(true)}catch(e){$('loginError').textContent=tr(e.message)}finally{$('unlockButton').disabled=false}});
+const adminButtons = document.querySelectorAll('#admin .support-tabs button');
+let auditRequest = 0;
+function selectAdminPanel(selected) {
+  auditRequest++;
+  for (const button of adminButtons) {
+    const active = button === selected;
+    button.setAttribute('aria-pressed', String(active));
+    $(button.getAttribute('aria-controls')).classList.toggle('hide', !active);
+  }
+  if (selected === $('activityButton')) audit();
+}
+for (const button of adminButtons) button.addEventListener('click', () => selectAdminPanel(button));
+document.addEventListener('adminlogout', () => selectAdminPanel($('overviewButton')));
 function lockAdmin(){organizerSecret='';document.dispatchEvent(new Event('adminlogout'));for(const id of Object.keys(playerRosters))delete playerRosters[id];$('adminGames').replaceChildren();$('archiveGames').replaceChildren();adminSessions=[];$('adminSecret').value='';$('auditList').replaceChildren();$('auditList').classList.add('hide');resetEditor();tab('games')}
 function resetEditor(){editingId=null;$('createForm').reset();$('date').value=fmtDate(today);$('editorHeading').textContent=tr('Schedule a game');$('saveGame').textContent=tr('Publish game');$('editNotice').classList.add('hide');$('cancelEdit').classList.add('hide')}
-function editGame(id){const s=sessions.find(s=>s.id===id);if(!s)return;editingId=id;$('venue').value=s.venue||'auto';$('gameAlert').value=s.alert||'normal';$('gameNote').value=s.note||'';for(const field of ['date','start','end','location','capacity'])$(field).value=s[field];$('editorHeading').textContent=tr('Edit game');$('saveGame').textContent=tr('Save changes');$('editNotice').classList.remove('hide');$('cancelEdit').classList.remove('hide');$('createForm').scrollIntoView({behavior:'smooth',block:'center'});$('date').focus()}
-$('createForm').addEventListener('submit',async e=>{e.preventDefault();const editing=!!editingId;$('saveGame').disabled=true;try{await api({action:editing?'update':'create',sessionId:editingId,adminSecret:organizerSecret,date:$('date').value,start:$('start').value,end:$('end').value,location:$('location').value,venue:$('venue').value,alert:$('gameAlert').value,note:$('gameNote').value,capacity:Number($('capacity').value)});resetEditor();const refreshed=await load(true);if(!$('admin').classList.contains('hide'))message((editing?tr('Game updated.'):tr('Game published!'))+(refreshed?'':tr(' Schedule refresh is pending.')))}catch(e){message(e.message)}finally{$('saveGame').disabled=false}});
+function editGame(id){const s=sessions.find(s=>s.id===id);if(!s)return;$('scheduleButton').click();editingId=id;$('venue').value=s.venue||'auto';$('gameAlert').value=s.alert||'normal';$('gameNote').value=s.note||'';for(const field of ['date','start','end','location','capacity'])$(field).value=s[field];$('editorHeading').textContent=tr('Edit game');$('saveGame').textContent=tr('Save changes');$('editNotice').classList.remove('hide');$('cancelEdit').classList.remove('hide');$('createForm').scrollIntoView({behavior:'smooth',block:'center'});$('date').focus()}
+$('createForm').addEventListener('submit',async e=>{e.preventDefault();const editing=!!editingId;$('saveGame').disabled=true;try{await api({action:editing?'update':'create',sessionId:editingId,adminSecret:organizerSecret,date:$('date').value,start:$('start').value,end:$('end').value,location:$('location').value,venue:$('venue').value,alert:$('gameAlert').value,note:$('gameNote').value,capacity:Number($('capacity').value)});resetEditor();if(!$('schedulePanel').classList.contains('hide'))selectAdminPanel($('overviewButton'));const refreshed=await load(true);if(!$('admin').classList.contains('hide'))message((editing?tr('Game updated.'):tr('Game published!'))+(refreshed?'':tr(' Schedule refresh is pending.')))}catch(e){message(e.message)}finally{$('saveGame').disabled=false}});
 async function removeGame(id){if(!confirm(tr('Remove this game for everyone?')))return;try{await api({action:'delete',adminSecret:organizerSecret,sessionId:id});if(editingId===id)resetEditor();await load();message(tr('Game removed.'))}catch(e){message(e.message)}}
 async function managePlayers(id,archive=false){
   const box=$('players-'+id);if(!box)return;
@@ -316,7 +378,17 @@ async function removePlayer(id,playerId){
   if(!confirm(tr('Remove ')+player.name+tr(' from this game? This will release their spot.')))return;
   try{await api({action:'adminRemovePlayer',adminSecret:organizerSecret,sessionId:id,playerId});await load(true);await managePlayers(id);message(tr('Player removed from this game.'))}catch(e){message(e.message)}
 }
-async function audit(){try{const {logs}=await api({action:'audit',adminSecret:organizerSecret});$('auditList').classList.remove('hide');$('auditList').innerHTML='<h3>'+tr('Recent activity')+'</h3>'+(logs.length?logs.map(x=>`<p class="small">${escapeHTML(x.at)} — ${escapeHTML(tr(x.action==='registered'?'Registration':x.action))} — ${escapeHTML(x.who==='organizer' && !['registered','cancelled','promoted'].includes(x.action) ? tr('organizer') : x.who)}</p>`).join(''):'<p>'+tr('No activity yet.')+'</p>')}catch(e){message(e.message)}}
+async function audit(){
+  const request = ++auditRequest;
+  $('auditList').textContent = tr('Loading…');
+  try {
+    const {logs}=await api({action:'audit',adminSecret:organizerSecret});
+    if (request !== auditRequest || !organizerSecret) return;
+    $('auditList').innerHTML='<h3>'+tr('Recent activity')+'</h3>'+(logs.length?logs.map(x=>`<p class="small">${escapeHTML(x.at)} — ${escapeHTML(tr(x.action==='registered'?'Registration':x.action))} — ${escapeHTML(x.who==='organizer' && !['registered','cancelled','promoted'].includes(x.action) ? tr('organizer') : x.who)}</p>`).join(''):'<p>'+tr('No activity yet.')+'</p>')
+  } catch(e) {
+    if(request === auditRequest) $('auditList').textContent = tr(e.message);
+  }
+}
 document.addEventListener('languagechange', () => {
   const current = ['home','photos','about','games','admin'].find(id => !$(id).classList.contains('hide'));
   if (current === 'admin') {
@@ -337,7 +409,7 @@ document.addEventListener('languagechange', () => {
   load(true);
 });
 $('date').value=fmtDate(today);load(true);const homeVisible=()=>!document.hidden&&!$('home').classList.contains('hide');setInterval(()=>{if(homeVisible())load(true)},60000);const scheduleVisible=()=>!document.hidden&&(!$('games').classList.contains('hide')||!$('admin').classList.contains('hide'));setInterval(()=>{if(scheduleVisible())load(true)},15000);document.addEventListener('visibilitychange',()=>{if(scheduleVisible()||homeVisible())load(true)});window.addEventListener('online',()=>{if(scheduleVisible()||homeVisible())load(true)});if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
-</script><script src="/home.js" defer></script><script src="/invoice.js" defer></script></body></html>
+</script><script src="/home.js" defer></script><script src="/invoice.js" defer></script><script src="/support.js" defer></script></body></html>
 
 
 

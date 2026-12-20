@@ -1,4 +1,5 @@
 import { randomUUID, createHash, timingSafeEqual } from "node:crypto";
+import { supportRequest } from "./support.mjs";
 
 // Bump with the signup notice in public/index.html when terms change.
 const policyVersion = "player-v1";
@@ -117,6 +118,19 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
       if (method === "OPTIONS") return json({ ok: true });
       const body = method === "POST" ? JSON.parse(event.body || "{}") : {};
       const action = method === "GET" ? "list" : body.action;
+      if (typeof action === "string" && action.startsWith("support")) {
+        return await supportRequest(body, {
+          read,save,all,json,admin:adminOK(body),
+          async annual(year) {
+            const report = impactReport();
+            for (const game of await all("sessions/")) {
+              if (game.status !== "open" || !game.date.startsWith(year+"-") || gameEndTimestamp(game)>now()) continue;
+              report.include(game,(await roster(game.id)).filter(r=>r.status==="confirmed"));
+            }
+            return report.totals()[year];
+          }
+        });
+      }
       if (action === "login") {
         return adminOK(body)
           ? json({ ok: true })
