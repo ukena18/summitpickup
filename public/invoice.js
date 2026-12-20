@@ -24,6 +24,7 @@
       </div>
     </form>`;
   document.body.append(dialog);
+  siteLanguage.bind(dialog);
   const form = dialog.querySelector('form');
   const fields = form.elements;
   const rows = dialog.querySelector('#invoiceItems');
@@ -52,6 +53,7 @@
       <button type="button" class="secondary" aria-label="Remove item">×</button>`;
     row.querySelector('button').onclick = () => { row.remove(); update(); };
     rows.append(row);
+    siteLanguage.bind(row);
     update();
     row.querySelector('input').focus();
   }
@@ -71,7 +73,7 @@
   };
   $('closeInvoice').onclick = () => dialog.close();
   $('resetInvoice').onclick = () => {
-    if (confirm('Clear this invoice and start a new one?')) reset();
+    if (confirm(tr('Clear this invoice and start a new one?'))) reset();
   };
   $('addItem').onclick = addRow;
   rows.oninput = update;
@@ -91,14 +93,14 @@
     $('invoiceError').textContent = '';
     submit.disabled = true;
     $('resetInvoice').disabled = true;
-    submit.textContent = 'Creating PDF…';
+    submit.textContent = tr('Creating PDF…');
     try {
       const response = await fetch('/.netlify/functions/invoice', {
         method:'POST', headers:{'Content-Type':'application/json'}, body, signal:controller.signal
       });
       if (!response.ok || !response.headers.get('content-type')?.includes('application/pdf')) {
         const result = await response.json().catch(() => ({}));
-        throw Error(result.error || 'PDF unavailable. Check the connection and try again.');
+        throw Error(result.error || tr('PDF unavailable. Check the connection and try again.'));
       }
       const blob = await response.blob();
       if (controller.signal.aborted) return;
@@ -110,11 +112,11 @@
       link.remove();
       setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     } catch (error) {
-      if (!controller.signal.aborted) $('invoiceError').textContent = error.message;
+      if (!controller.signal.aborted) $('invoiceError').textContent = tr(error.message);
     } finally {
       submit.disabled = false;
       $('resetInvoice').disabled = false;
-      submit.textContent = 'Download PDF';
+      submit.textContent = tr('Download PDF');
       controller = null;
     }
   };

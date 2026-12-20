@@ -15,9 +15,9 @@
       const tile = document.createElement('button');
       tile.type = 'button';
       tile.className = 'gallery-tile';
-      tile.setAttribute('aria-label', 'Open community photo ' + (i + 1));
+      tile.setAttribute('aria-label', tr('Open community photo ') + (i + 1));
       const img = document.createElement('img');
-      img.src = photos[i].thumb; img.alt = 'Summit Pickup Footy community photo ' + (i + 1);
+      img.src = photos[i].thumb; img.alt = tr('Summit Pickup Footy community photo')+' ' + (i + 1);
       img.loading = 'lazy'; img.decoding = 'async';
       tile.append(img); tile.addEventListener('click', () => view(i)); grid.append(tile);
     }
@@ -46,7 +46,7 @@
       const tile = document.createElement('button');
       tile.type = 'button';
       tile.className = 'gallery-tile';
-      tile.setAttribute('aria-label', 'Enlarge photo ' + (start + position + 1));
+      tile.setAttribute('aria-label', tr('Enlarge photo ') + (start + position + 1));
       const image = document.createElement('img');
       image.alt = '';
       image.decoding = 'async';
@@ -60,7 +60,7 @@
   function setPlaybackIcon(playing) {
     const button = byId('slidePlay');
     button.dataset.playing = String(playing);
-    button.title = playing ? 'Pause slideshow' : 'Play slideshow';
+    button.title = playing ? tr('Pause slideshow') : tr('Play slideshow');
     button.setAttribute('aria-label', button.title);
   }
   function stop() { clearInterval(timer); timer = null; setPlaybackIcon(false); }
@@ -72,6 +72,19 @@
     setPlaybackIcon(true);
   };
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+  function updateCount() {
+    byId('photoCount').textContent = photos.length + (photos.length === 1 ? tr(' photo') : tr(' photos'));
+  }
+  document.addEventListener('languagechange', () => {
+    if (!photos.length) return;
+    updateCount();
+    showSlide(0);
+    setPlaybackIcon(!!timer);
+    Array.from(grid.children).forEach((tile,i) => {
+      tile.setAttribute('aria-label',tr('Open community photo ') + (i+1));
+      tile.querySelector('img').alt = tr('Summit Pickup Footy community photo')+' '+(i+1);
+    });
+  });
   function openGallery() {
     if (!shown && !byId('photos').classList.contains('hide')) appendPhotos();
   }
@@ -86,7 +99,7 @@
     showSlide(0);
     byId('slideControls').classList.toggle('hide', photos.length <= groupSize);
     byId('galleryEmpty').classList.add('hide');
-    byId('photoCount').textContent = photos.length + (photos.length === 1 ? ' photo' : ' photos');
+    updateCount();
     openGallery();
   }).catch(() => {});
 })();

@@ -13,10 +13,12 @@
     p{margin:0;color:#e2d9d2}
     a{color:#f2ad7c;text-underline-offset:3px}
     footer{margin-top:28px;border-top:1px solid #514338;padding-top:16px;font-size:.9rem}
+  #language{float:right;background:#302722;color:#f2bf98;padding:9px;border:1px solid #755941;border-radius:9px;font:inherit;max-width:46%} main img{max-width:46%} h1{clear:both;overflow-wrap:anywhere}
   </style>
 </head>
 <body>
   <main>
+    <select id="language" aria-label="Language" title="Language"><option value="en" lang="en">English</option><option value="es" lang="es">Español</option><option value="de" lang="de">Deutsch</option></select>
     <img src="/branding/summit-logo.jpg" alt="Summit County Pickup Soccer">
     <h1>Player policies</h1>
     <!-- For new terms, update the version in index.html and netlify/lib/api-core.mjs together. -->
@@ -31,5 +33,6 @@
 
     <footer>Close this tab to return to registration.</footer>
   </main>
+<script src="/language.js"></script>
 </body>
 </html>

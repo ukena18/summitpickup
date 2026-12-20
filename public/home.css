@@ -163,3 +163,21 @@ footer{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap
 #impactBars i{height:9px;border-radius:6px;background:#dfa477}
 #impactBars span:last-child{text-align:right}
 @media(max-width:740px){.impact-stats{grid-template-columns:repeat(2,1fr)}.impact-stats div{padding:10px}.impact-stats dt{font-size:13px}}
+
+#language{width:auto;flex:none;max-width:124px;min-height:40px;margin:0;padding:8px 10px;border:1px solid #695a50;border-radius:10px;background:#2c2623;color:#f2bf98;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+#language:focus-visible{outline:3px solid #f2b380;outline-offset:3px}
+html:not(:lang(en)) #policyAgreement a{white-space:normal}
+html:lang(de) #homeTitle{font-size:clamp(28px,3.3vw,54px);hyphens:auto;overflow-wrap:anywhere}
+html:not(:lang(en)) :is(h1,h2,h3,button,.pill,.impact-stats dt,.home-primary,.home-outline){overflow-wrap:anywhere;hyphens:auto}
+@media(max-width:980px){
+  .header-inner{flex-wrap:wrap;gap:8px}
+  .home-nav{order:3;width:100%;margin:0;flex-wrap:wrap;justify-content:center}
+  .home-nav button{padding:8px;font-size:14px}
+}
+@media(max-width:520px){
+  #language{font-size:13px;padding:6px;max-width:100px}
+  .site-brand{min-width:0;flex:1}
+  .site-brand .club-logo{max-width:100%;height:auto}
+  html:not(:lang(en)) .home-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+  html:not(:lang(en)) .home-nav button{white-space:normal;padding:7px 3px}
+}
