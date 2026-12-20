@@ -73,11 +73,24 @@ test("registration counts, edits, waitlist promotion and removal use saved recor
   const players = Array.from({ length: 4 }, (_, i) => ({
     playerId: randomUUID(),
     playerSecret: randomUUID(),
-    phone: "970-555-0100", name: "Player " + i,
+    policyVersion: "player-v1", phone: "970-555-0100", name: "Player " + i,
   }));
+  for (const policyVersion of [undefined, "outdated"]) {
+    const result = await call({ action: "register", sessionId, ...players[0], policyVersion });
+    assert.equal(result.status, 409);
+  }
   for (let i = 0; i < 4; i++) {
     const result = await call({ action: "register", sessionId, ...players[i] });
     assert.equal(result.status, i < 2 ? "confirmed" : "waitlist");
+  }
+  const { logs: signupLogs } = await call({ action: "audit", adminSecret });
+  const signups = signupLogs.filter(log => log.action === "registered");
+  assert.equal(signups.length, 4);
+  for (const { at, detail } of signups) {
+    assert.ok(Number.isFinite(Date.parse(at)));
+    assert.equal(detail.policyVersion, "player-v1");
+    assert.equal(detail.sessionId, sessionId);
+    assert.ok(players.some(p => p.playerId === detail.playerId));
   }
   assert.equal(
     (await call({ action: "register", sessionId, ...players[0] })).status,
@@ -202,7 +215,7 @@ test("cancellation immediately promotes the first waiting player", async (t) => 
   const players = Array.from({ length: 3 }, (_, i) => ({
     playerId: randomUUID(),
     playerSecret: randomUUID(),
-    phone: "970-555-0100", name: "Player " + i,
+    policyVersion: "player-v1", phone: "970-555-0100", name: "Player " + i,
   }));
   for (const player of players)
     await call({ action: "register", sessionId, ...player });
@@ -225,7 +238,7 @@ test("organizer can edit and remove a player while keeping device authentication
   const call = fixture();
   await call({action:"create",adminSecret,date:"2099-02-01",start:"18:00",end:"19:00",location:"Gym",capacity:2});
   const sessionId = (await call()).sessions[0].id;
-  const players = Array.from({length:3},(_,i)=>({playerId:randomUUID(),playerSecret:randomUUID(),phone:"970-555-0100",name:"Player "+i}));
+  const players = Array.from({length:3},(_,i)=>({playerId:randomUUID(),playerSecret:randomUUID(),policyVersion:"player-v1",phone:"970-555-0100",name:"Player "+i}));
   for (const p of players) assert.equal((await call({action:"register",sessionId,...p})).ok,true);
   assert.equal((await call({action:"adminRoster",sessionId,adminSecret:"invalid"})).status,403);
   let res = await call({action:"adminRoster",sessionId,adminSecret});
@@ -268,7 +281,7 @@ test('past games archive 24 hours after end in Denver, remain in admin history, 
   assert.equal((await request({action:'create',adminSecret,date:'2026-11-11',start:'18:00',end:'20:00',location:'Frisco Gym',capacity:15})).ok,true);
   const publicBefore=await request({action:'list'});
   const id=publicBefore.sessions[0].id;
-  const player={playerId:randomUUID(),playerSecret:randomUUID(),phone:'970-555-0100',name:'Attendance Test'};
+  const player={playerId:randomUUID(),playerSecret:randomUUID(),policyVersion:'player-v1',phone:'970-555-0100',name:'Attendance Test'};
   assert.equal((await request({action:'register',sessionId:id,...player})).status,'confirmed');
   assert.equal((await request({action:'adminList',adminSecret:'wrong'})).status,403);
   assert.equal((await request({action:'adminAttendance',adminSecret:'wrong',sessionId:id,playerId:player.playerId,attended:true})).status,403);

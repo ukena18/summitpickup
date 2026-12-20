@@ -1,5 +1,7 @@
 import { randomUUID, createHash, timingSafeEqual } from "node:crypto";
 
+// Bump with the signup notice in public/index.html when terms change.
+const policyVersion = "player-v1";
 const hash = (s) => createHash("sha256").update(String(s)).digest("hex");
 const eq = (a, b) => {
   const x = Buffer.from(String(a));
@@ -232,6 +234,8 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
         return json({ ok: true });
       }
       if (action === "register") {
+        if (body.policyVersion !== policyVersion)
+          return json({ error: "Refresh the page to review the current player policies before signing up." }, 409);
         const input = typeof body.phone === "string" ? body.phone.trim() : "";
         const digits = input.replace(/[^0-9]/g, "");
         const international = input.startsWith("+");
@@ -283,7 +287,7 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
           updatedAt: new Date().toISOString(),
         };
         await save(key, r);
-        await recordEvent("registered", name, { sessionId: id, status });
+        await recordEvent("registered", name, { sessionId: id, playerId, status, policyVersion });
         return json({ ok: true, status });
       }
       if (action === "cancel") {

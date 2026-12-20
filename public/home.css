@@ -141,3 +141,13 @@ footer{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap
 @media(min-width:560px){
   .entrance-images a:not(:first-child) img{height:clamp(115px,19vh,190px);object-fit:cover;object-position:50% 32%}
 }
+
+#registerDialog{width:min(560px,calc(100% - 24px));max-height:94dvh;padding:clamp(16px,4vw,26px)}
+#registerDialog h2,#registerDialog p{margin:6px 0 10px}
+#registerDialog .waiver-reminder{margin:14px 0;padding:14px;border:1px solid #69503d;background:#302722;border-radius:12px;font-size:15px}
+#policyTitle{font-size:17px;color:#efc3a2;margin:0}
+#playerPolicies p:last-child{margin-bottom:0}
+#playerPolicies a{text-decoration:underline}
+#policyAgreement{font-size:15px;line-height:1.45;font-weight:600}
+#registerError:empty{display:none}
+#registerForm .row{margin-top:10px}
