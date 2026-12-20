@@ -27,7 +27,7 @@ const gameDay = (() => {
     return alertBox(s)+`<div class="day-tools">
       ${field?'<b>'+tr(field)+'</b>':''}
       ${button('first','First game?',s.id)}
-    </div>` + (field==='Outdoor' && !s.ended && s.status==='open' ? `<div class="forecast" data-hour="${s.date}T${s.start.slice(0,2)}:00"></div>` : '');
+    </div>` + (!s.ended && s.status==='open' ? `<div class="forecast" data-hour="${s.date}T${s.start.slice(0,2)}:00"></div>` : '');
   }
   function gear(field) {
     const shoe = {'Indoor turf':'For indoor turf, bring clean turf shoes. Check with the organizer before wearing cleats.',
@@ -107,29 +107,47 @@ const gameDay = (() => {
     }
   });
 
-  // One Frisco-area forecast for all outdoor games. Never send roster or location text.
-  let forecast, expires=0;
+  // Share one Frisco forecast across cards and roll over at Mountain midnight.
+  const localDay = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Denver'});
+  const degrees = f => Math.round(f)+'°F / '+Math.round((f-32)*5/9)+'°C';
+  let forecast, expires=0, forecastDay;
   async function weather(){
     const boxes=document.querySelectorAll('.forecast');
     if(!boxes.length || $('games').classList.contains('hide'))return;
     for(const el of boxes) el.textContent=tr('Loading…');
-    if(Date.now()>=expires){
+    const today = localDay.format(new Date());
+    if(Date.now()>=expires || forecastDay!==today){
+      forecastDay=today;
       expires=Date.now()+900000;
-      forecast=fetch('https://api.open-meteo.com/v1/forecast?latitude=39.57&longitude=-106.1&hourly=temperature_2m,precipitation_probability,snowfall&temperature_unit=fahrenheit&timezone=America%2FDenver&forecast_days=7',{signal:AbortSignal.timeout?.(9000)})
-        .then(r=>r.json()).then(data=>data.hourly).catch(()=>{expires=Date.now()+60000;return null});
+      forecast=fetch('https://api.open-meteo.com/v1/forecast?latitude=39.57&longitude=-106.1&hourly=temperature_2m,precipitation_probability,snowfall&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum&temperature_unit=fahrenheit&timezone=America%2FDenver&forecast_days=7',{cache:'no-store',signal:AbortSignal.timeout?.(9000)})
+        .then(r=>r.ok?r.json():null).catch(()=>null);
     }
-    const hours=await forecast;
+    const data=await forecast;
+    const hours=data?.hourly, daily=data?.daily;
+    if(!hours && !daily) expires=Date.now()+60000;
     for(const el of boxes){
+      const date=el.dataset.hour.slice(0,10);
+      const day=daily?.time?.indexOf(date)??-1;
+      const high=daily?.temperature_2m_max?.[day], low=daily?.temperature_2m_min?.[day];
+      const chance=daily?.precipitation_probability_max?.[day];
       const i=hours?.time?.indexOf(el.dataset.hour)??-1;
       const temp=hours?.temperature_2m?.[i], rain=hours?.precipitation_probability?.[i], snow=hours?.snowfall?.[i];
-      const fields=[tr('Frisco forecast')];
-      if(!Number.isFinite(temp))fields.push(tr(hours?.time && i<0?'Forecast available within 7 days':'Forecast unavailable'));
-      else {
-        fields.push(formatGameTime(el.dataset.hour.slice(11)),Math.round(temp)+'°F / '+Math.round((temp-32)*5/9)+'°C');
+      const fields=[];
+      if(Number.isFinite(temp)){
+        fields.push(formatGameTime(el.dataset.hour.slice(11)),degrees(temp));
         if(Number.isFinite(rain))fields.push(tr('Precipitation')+' '+rain+'%');
-        if(snow>0)fields.push(tr('Snow'));
+        if(snow>0)fields.push('❄ '+tr('Snow'));
       }
-      el.innerHTML=escapeHTML(fields.join(' · '))+' · <a target="_blank" rel="noopener" href="https://open-meteo.com/">Open-Meteo</a> · <a target="_blank" rel="noopener" href="https://forecast.weather.gov/MapClick.php?lat=39.57&lon=-106.1">'+tr('View forecast ↗')+'</a>';
+      const summary=[];
+      if(Number.isFinite(high))summary.push(tr('High')+' '+degrees(high));
+      if(Number.isFinite(low))summary.push(tr('Low')+' '+degrees(low));
+      if(Number.isFinite(chance))summary.push(tr('Daily precipitation chance')+' '+chance+'%');
+      if(daily?.snowfall_sum?.[day]>0)summary.push('❄ '+tr('Snow'));
+      if(!summary.length&&!fields.length)summary.push(tr(daily?.time && day<0?'Forecast available within 7 days':'Forecast unavailable'));
+      const label=new Date(date+'T12:00:00').toLocaleDateString(siteLanguage.locale,{month:'short',day:'numeric'});
+      el.innerHTML='<strong>'+escapeHTML(tr('Frisco forecast')+' · '+label)+'</strong>'+
+        '<div>'+escapeHTML(summary.join(' · '))+'</div><div>'+escapeHTML(fields.join(' · '))+'</div>'+
+        '<small><a target="_blank" rel="noopener" href="https://open-meteo.com/">Open-Meteo</a> · <a target="_blank" rel="noopener" href="https://forecast.weather.gov/MapClick.php?lat=39.57&lon=-106.1">'+tr('View forecast ↗')+'</a></small>';
     }
   }
   function refresh(games){
