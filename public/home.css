@@ -181,3 +181,29 @@ html:not(:lang(en)) :is(h1,h2,h3,button,.pill,.impact-stats dt,.home-primary,.ho
   html:not(:lang(en)) .home-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
   html:not(:lang(en)) .home-nav button{white-space:normal;padding:7px 3px}
 }
+
+/* Game-day information */
+.day-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+.day-tools b,#dayDialog b{font-size:14px;color:#f2bf98}
+.day-tools button.secondary{font-size:14px;background:#392d26;color:#ffd1ad;padding:9px 12px;border:1px solid #624b39}
+.day-tools button:hover{background:#523d30}
+#gameAlerts{grid-column:1/-1}
+#gameAlerts:empty{display:none}
+.field-alert,.ride-post,.forecast{padding:12px 15px;background:#392c23;border-radius:10px;border-left:3px solid #efa274;margin:10px 0;line-height:1.5;overflow-wrap:anywhere}
+.field-alert strong{display:block;color:#ffcc93}
+.field-alert.off{background:#42262a;border-color:#ff878e}
+.field-alert.off strong{color:#ffb8bb}
+.forecast{font-size:14px;background:#263337;border-color:#91bfc7}
+#dayDialog{width:min(740px,calc(100% - 24px));max-height:92dvh;padding:clamp(16px,4vw,28px);line-height:1.5;overflow-wrap:anywhere}
+#dayTitle{margin:0 42px 14px 0}
+.field-guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.field-guide img{display:block;border-radius:10px;width:100%;height:155px;object-fit:cover;object-position:center 32%}
+.field-guide small{color:#ddcfc6}
+.field-guide h3{margin:10px 0 4px}
+#dayDialog a,.forecast a{color:#ffcca5;text-decoration:underline}
+#rideForm select,#venue,#gameAlert{font:inherit;width:100%;padding:10px;border:1px solid #665650;border-radius:9px;background:#1b1817;color:#ffede0}
+.share-ride{display:flex;align-items:start;gap:10px}
+.share-ride input{width:18px;height:18px;flex:none}
+#rideForm button{margin:0 6px 6px 0}
+#rideForm [role=alert]{color:#ffb8bb}
+@media(max-width:580px){.field-guide{grid-template-columns:1fr}}

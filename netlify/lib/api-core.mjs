@@ -97,7 +97,7 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
   }
   async function promote(id) {
     const session = await read(sessionKey(id), null);
-    if (!session) return;
+    if (session?.status !== "open") return;
     const regs = await roster(id);
     const confirmed = regs.filter((r) => r.status === "confirmed");
     const wait = regs.filter((r) => r.status === "waitlist");
@@ -137,11 +137,12 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
           const mine = regs.find(r =>
             r.playerId === body.playerId && eq(r.secretHash, hash(body.playerSecret || "")));
           const confirmed = regs.filter(r => r.status === "confirmed");
-          if (admin && gameEndTimestamp(s) <= instant) impact.include(s, confirmed);
+          if (admin && s.status === "open" && gameEndTimestamp(s) <= instant) impact.include(s, confirmed);
           const waitlist = regs.filter(r => r.status === "waitlist");
           output.push({
             ...s, archived: isArchived(s, now()),
             myStatus: mine?.status || null,
+            ended: gameEndTimestamp(s) <= instant,
             confirmed: confirmed.map(r => ({ name: r.name })),
             waitlist: waitlist.map(r => ({ name: r.name })),
             confirmedCount: confirmed.length,
@@ -150,6 +151,31 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
           });
         }
         return json({ sessions: output, ...(admin ? { impact: impact.totals() } : {}) });
+      }
+      if (action === "rides" || action === "setRide") {
+        const id = clean(body.sessionId), playerId = clean(body.playerId);
+        const game = await read(sessionKey(id), null);
+        if (game?.status !== "open" || now() >= gameEndTimestamp(game))
+          return json({error:"Game not available."}, 409);
+        const key = registrationKey(id, playerId);
+        const player = await read(key, null);
+        if (player?.status !== "confirmed" || !eq(player.secretHash, hash(clean(body.playerSecret))))
+          return json({error:"Confirmed players only"}, 403);
+        if (action === "setRide") {
+          if (body.ride === null) delete player.ride;
+          else {
+            const {town, kind, contact, share} = body.ride || {};
+            if (!["Frisco","Breckenridge","Dillon","Silverthorne"].includes(town) ||
+                !["offer","need"].includes(kind) || share !== true ||
+                typeof contact !== "string" || !/^\+?[0-9]{10,15}$/.test(contact))
+              return json({error:"Check the ride details."},400);
+            player.ride = {town, kind, contact};
+          }
+          await save(key, player);
+        }
+        const rides = (await roster(id)).filter(r => r.status === "confirmed" && r.ride)
+          .map(r => ({...r.ride, name:r.name, mine:r.playerId === playerId}));
+        return json({rides});
       }
       if (action === "create" || action === "update") {
         if (!adminOK(body))
@@ -175,6 +201,13 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
             { error: "Check date, time, location and capacity." },
             400,
           );
+        const venue = body.venue ?? "auto", alert = body.alert ?? "normal";
+        if (!["auto","indoor","outdoor"].includes(venue) ||
+            !["normal","watch","snow","cancelled","notice"].includes(alert) ||
+            (alert === "notice" && !clean(body.note)))
+          return json({error:"Check the game alert."},400);
+        const settings = {venue, alert, note:clean(body.note),
+          status:["snow","cancelled"].includes(alert) ? "cancelled" : "open"};
         if (action === "update") {
           const s = await read(sessionKey(clean(body.sessionId)), null);
           if (!s || s.status === "deleted")
@@ -190,10 +223,10 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
               },
               409,
             );
-          Object.assign(s, { date, start, end, location, capacity });
+          Object.assign(s, { date, start, end, location, capacity }, settings);
           await save(sessionKey(s.id), s);
           await promote(s.id);
-          await recordEvent("updated", "organizer", { sessionId: s.id, date });
+          await recordEvent("updated", "organizer", { sessionId: s.id, date, alert });
           return json({ ok: true });
         }
         const s = {
@@ -203,7 +236,7 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
           end,
           location,
           capacity,
-          status: "open",
+          ...settings,
           createdAt: new Date().toISOString(),
         };
         await save(sessionKey(s.id), s);
