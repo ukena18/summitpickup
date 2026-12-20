@@ -26,8 +26,7 @@ const gameDay = (() => {
     const field=type(s);
     return alertBox(s)+`<div class="day-tools">
       ${field?'<b>'+tr(field)+'</b>':''}
-      ${button('gear','What to bring',s.id)}
-      ${s.status==='open'&&!s.ended ? button('rides','Carpool',s.id) : ''}
+      ${button('first','First game?',s.id)}
     </div>` + (field==='Outdoor' && !s.ended && s.status==='open' ? `<div class="forecast" data-hour="${s.date}T${s.start.slice(0,2)}:00"></div>` : '');
   }
   function gear(field) {
@@ -102,7 +101,7 @@ const gameDay = (() => {
         <a href="${document.querySelector('#policyAgreement a:last-child').href}" target="_blank" rel="noopener">${tr('Sign the player waiver ↗')}</a>
         <h3>${tr('Teams & substitutions')}</h3>
         <p>${tr('Introduce yourself to the organizer. Ask which team and shirt color to join. Agree on a rotation with your teammates and let someone know when you need a break.')}</p>
-        ${gear('')}`);break;
+        ${gear(s ? type(s) : '')}`);break;
       case 'rides': if(s)showRides(s);break;
       case 'removeRide': if(s)showRides(s,null);break;
     }
