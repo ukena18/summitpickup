@@ -148,3 +148,18 @@ footer{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap
 #policyAgreement{font-size:15px;line-height:1.45;font-weight:600}
 #registerError:empty{display:none}
 #registerForm .row{margin-top:10px}
+
+#impactPanel{background:linear-gradient(115deg,#30251f,#211e1c 70%);border-color:#574336}
+#impactTitle{margin:0;font-size:1.3rem}
+#impactPeriod{width:auto;padding:8px 12px;border-radius:9px;border:1px solid #755941;color:#fcece2;background:#302722;font:inherit}
+#impactStatus{font-size:14px;color:#dfd1c7;margin:10px 0 0;line-height:1.5}
+.impact-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+.impact-stats div{padding:14px;background:#17151499;border:1px solid #514237;border-radius:12px}
+.impact-stats dt{color:#e3d4ca;font-size:14px}
+.impact-stats dd{margin:4px 0 0;color:#f1b182;font-size:clamp(24px,3vw,34px);font-weight:750;font-variant-numeric:tabular-nums}
+#impactDetails summary{color:#efc3a2;font-weight:600;font-size:14px}
+#impactDetails p{line-height:1.5;max-width:90ch}
+#impactBars>div{display:grid;grid-template-columns:48px 1fr 86px;align-items:center;margin-top:10px;font-size:14px}
+#impactBars i{height:9px;border-radius:6px;background:#dfa477}
+#impactBars span:last-child{text-align:right}
+@media(max-width:740px){.impact-stats{grid-template-columns:repeat(2,1fr)}.impact-stats div{padding:10px}.impact-stats dt{font-size:13px}}

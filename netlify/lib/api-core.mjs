@@ -42,6 +42,38 @@ export function gameEndTimestamp(session) {
 export const isArchived = (session, nowMs = Date.now()) =>
   nowMs >= gameEndTimestamp(session) + 24 * 60 * 60 * 1000;
 
+// Keep identifiers inside the request. Only aggregate numbers leave this helper.
+function impactReport() {
+  const periods = new Map();
+  function period(key) {
+    if (!periods.has(key)) periods.set(key, {
+      games: 0, minutes: 0, tracked: 0, visits: 0, players: new Set(), breakdown: {},
+    });
+    return periods.get(key);
+  }
+  period("all");
+  const minutes = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+  return {
+    include(game, confirmed) {
+      const year = game.date.slice(0, 4);
+      const attendees = confirmed.filter(r => r.attended === true);
+      for (const [key, group] of [["all", year], [year, game.date.slice(5, 7)]]) {
+        const p = period(key);
+        p.games++;
+        p.minutes += minutes(game.end) - minutes(game.start);
+        if (confirmed.some(r => typeof r.attended === "boolean")) p.tracked++;
+        p.visits += attendees.length;
+        for (const r of attendees) p.players.add(r.phone || r.playerId);
+        p.breakdown[group] = (p.breakdown[group] || 0) + attendees.length;
+      }
+    },
+    totals() {
+      return Object.fromEntries(Array.from(periods, ([key, { players, ...counts }]) =>
+        [key, { ...counts, unique: players.size }]));
+    },
+  };
+}
+
 export function createAPI({ read, save, all, now = () => Date.now() }) {
   const recordEvent = async (action, who, detail) =>
     save("audit/" + Date.now() + "-" + randomUUID(), {
@@ -92,6 +124,8 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
         if (action === "adminList" && !adminOK(body))
           return json({ error: "Incorrect admin password." }, 403);
         const admin = action === "adminList";
+        const impact = admin ? impactReport() : null;
+        const instant = now();
         const sessions = (await all("sessions/"))
           .filter(s => s.status !== "deleted" && (admin || !isArchived(s, now())))
           .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
@@ -101,6 +135,7 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
           const mine = regs.find(r =>
             r.playerId === body.playerId && eq(r.secretHash, hash(body.playerSecret || "")));
           const confirmed = regs.filter(r => r.status === "confirmed");
+          if (admin && gameEndTimestamp(s) <= instant) impact.include(s, confirmed);
           const waitlist = regs.filter(r => r.status === "waitlist");
           output.push({
             ...s, archived: isArchived(s, now()),
@@ -112,7 +147,7 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
             ...(admin ? { attendedCount: confirmed.filter(r => r.attended === true).length } : {}),
           });
         }
-        return json({ sessions: output });
+        return json({ sessions: output, ...(admin ? { impact: impact.totals() } : {}) });
       }
       if (action === "create" || action === "update") {
         if (!adminOK(body))
