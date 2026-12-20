@@ -61,7 +61,7 @@
         <label>${tr('Name')}<input name="name" autocomplete="name" maxlength="80" required></label>
         <label>${tr('Email')}<input name="email" type="email" autocomplete="email" maxlength="200" required></label>
         <label>${tr('How would you like to help?')}<select name="role">${Object.entries(roles).map(([k,v])=>`<option value="${k}">${tr(v)}</option>`).join('')}</select></label>
-        <p class="small">${tr('Organizers will use your email to contact you about volunteering.')}</p>
+        <p class="small">${tr('Josh will use your email to contact you about volunteering.')}</p>
         <button ${preview?'disabled':''}>${tr('Sign up to volunteer')}</button><p role="status"></p>
       </form></section>${report(page.report)}`;
     const print=target.querySelector('[data-print]');

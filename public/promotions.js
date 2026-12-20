@@ -1,0 +1,87 @@
+function subAvailable(game) {
+  return game.confirmedCount < game.capacity && game.confirmedCount >= game.capacity-(game.subSpots||0);
+}
+function seatCount(game) {
+  if(!game.subSpots)return game.confirmedCount+'/'+game.capacity+' '+tr('players');
+  const regular=game.capacity-game.subSpots;
+  return Math.min(regular,game.confirmedCount)+'/'+regular+' '+tr('regular')+' · '+
+    Math.max(0,game.confirmedCount-regular)+'/'+game.subSpots+' '+tr('subs');
+}
+function moveLabel(from,substitute) {
+  return tr(from)+' → '+tr(substitute?'substitute':'confirmed');
+}
+function renderMyMoves(games){
+  const text=games.filter(g=>g.myMove && g.status==='open' && !g.ended)
+    .map(g=>tr('Your spot changed')+' · '+moveLabel(g.myMove,g.mySubstitute)+' · '+g.date+' · '+formatGameTime(g.start)+' · '+g.location).join('\n');
+  if($('myMoves').textContent!==text)$('myMoves').textContent=text;
+}
+const callQueue=(()=>{
+  const box=document.getElementById('callQueue'),list=document.getElementById('calls');
+  let last='',version=0;
+  function clear(){
+    version++;last='';box.classList.add('hide');list.replaceChildren();
+  }
+  function unavailable(){
+    clear();
+    if(!organizerSecret)return;
+    box.classList.remove('hide');
+    list.textContent=tr('Could not check roster changes. Retrying…');
+  }
+  async function refresh(games){
+    const pending=games.filter(g=>g.pending?.length);
+    if(!pending.length){clear();return}
+    const key=JSON.stringify([siteLanguage.locale,pending]);
+    if(last===key)return;
+    last=key;
+    const token=++version;
+    box.classList.remove('hide');
+    list.textContent=tr('Loading…');
+    try{
+      const rows=document.createDocumentFragment();
+      for(const game of pending){
+        const result=await api({action:'adminRoster',adminSecret:organizerSecret,sessionId:game.id});
+        if(token!==version || !organizerSecret)return;
+        for(const p of result.players){
+          if(!p.promotion || !game.pending.includes(p.promotion.id))continue;
+          const row=document.createElement('div');
+          row.className='call-row';
+          const info=document.createElement('div');
+          const name=document.createElement('strong');
+          name.textContent=p.name+' · '+moveLabel(p.promotion.from,p.substitute);
+          const details=document.createElement('div');
+          details.className='small muted';
+          details.textContent=game.date+' · '+formatGameTime(game.start)+' MT · '+game.location;
+          info.append(name,details);
+          const actions=document.createElement('div');
+          actions.className='admin-actions';
+          if(/^\+[1-9]\d{7,14}$/.test(p.phone)){
+            const phone=document.createElement('a');
+            phone.href='tel:'+p.phone;
+            phone.textContent=tr('Call')+' '+p.phone;
+            actions.append(phone);
+          }else actions.textContent=tr('No phone on file');
+          const done=document.createElement('button');
+          done.className='secondary';
+          done.textContent=tr('Mark contacted');
+          done.onclick=async()=>{
+            done.disabled=true;
+            try{
+              await api({action:'adminContacted',adminSecret:organizerSecret,sessionId:game.id,promotionId:p.promotion.id});
+              if(token!==version)return;
+              row.remove();
+              if(!list.childElementCount)clear();
+              await load(true);
+            }catch(err){
+              if(token===version){done.disabled=false;last='';message(err.message)}
+            }
+          };
+          actions.append(done);row.append(info,actions);rows.append(row);
+        }
+      }
+      if(!rows.childElementCount){clear();return}
+      list.replaceChildren(rows);
+    }catch{if(token===version)unavailable()}
+  }
+  document.addEventListener('adminlogout',clear);
+  return {refresh,unavailable};
+})();

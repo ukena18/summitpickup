@@ -405,3 +405,99 @@ test("support drafts, live snapshots, annual totals and volunteer privacy",async
   assert.equal(await live(),null);
   assert.equal((await call({action:"supportAdmin",adminSecret})).draft.raised,12000);
 });
+
+test("venue library is private and media loads separately", async t => {
+  const original=process.env.SOCCER_ADMIN_SECRET;
+  const adminSecret=process.env.SOCCER_ADMIN_SECRET=randomUUID();
+  t.after(()=>{if(original===undefined)delete process.env.SOCCER_ADMIN_SECRET;else process.env.SOCCER_ADMIN_SECRET=original});
+  const call=fixture();
+  for(const action of ["adminVenues","adminVenueSave","adminVenueImages","adminVenueRemove"])
+    assert.equal((await call({action})).status,403);
+  const photo="data:image/jpeg;base64,/9j/AAAA";
+  const data={adminSecret,action:"adminVenueSave",name:"Gym",field:"indoor",parking:"North",
+    address:"Main",url:"https://example.org/map",photos:[photo],map:photo};
+  assert.equal((await call({...data,url:"javascript:bad"})).status,400);
+  assert.equal((await call({...data,photos:Array(4).fill(photo)})).status,400);
+  const {venue}=await call(data);
+  const id=venue.id;
+  assert.equal(venue.photoCount,1);
+  assert.equal(venue.photos,undefined);
+  assert.equal((await call({adminSecret,action:"adminVenueImages",id})).map,photo);
+  await call({...data,id,name:"South Gym"});
+  const list=()=>call({adminSecret,action:"adminVenues"});
+  assert.deepEqual((await list()).venues.map(v=>v.name),["South Gym"]);
+  assert.ok(!JSON.stringify(await call()).includes("South Gym"));
+  await call({adminSecret,id,action:"adminVenueRemove"});
+  assert.deepEqual((await list()).venues,[]);
+  assert.equal((await call({adminSecret,id,action:"adminVenueImages"})).status,404);
+});
+
+test("only explicit no-shows count, once per completed game, with reversible marks", async t => {
+  const original=process.env.SOCCER_ADMIN_SECRET;
+  const adminSecret=process.env.SOCCER_ADMIN_SECRET=randomUUID();
+  t.after(()=>{if(original===undefined)delete process.env.SOCCER_ADMIN_SECRET;else process.env.SOCCER_ADMIN_SECRET=original});
+  const records=new Map();
+  for(const id of ["a","b","cancelled","future","old"]) {
+    records.set("sessions/"+id,{id,date:id==="future"?"2030-12-01":"2025-12-01",
+      start:"10:00",end:"12:00",status:id==="cancelled"?"cancelled":"open"});
+    records.set("registrations/"+id+"/"+id,{playerId:id,status:"confirmed",name:"Pat",phone:"+19705550111",
+      attended:false,createdAt:"2025",noShow:id==="cancelled"});
+  }
+  const handler=createAPI({now:()=>Date.parse("2026-01-01"),read:async k=>structuredClone(records.get(k)),
+    save:async(k,v)=>records.set(k,v),all:async p=>[...records].filter(([k])=>k.startsWith(p)).map(([,v])=>v)});
+  const call=async body=>JSON.parse((await handler({httpMethod:"POST",body:JSON.stringify({adminSecret,...body})})).body);
+  const mark=(id,attended=false)=>call({action:"adminAttendance",sessionId:id,playerId:id,attended,noShow:attended===false});
+  const report=async()=>(await call({action:"adminList"})).noShows;
+  assert.deepEqual(await report(),[]);
+  assert.ok((await mark("future")).error);
+  assert.ok((await mark("cancelled")).error);
+  await mark("a");await mark("b");await mark("a");
+  assert.deepEqual(await report(),[{name:"Pat",games:["a","b"]}]);
+  assert.equal((await call({action:"list"})).noShows,undefined);
+  await mark("a",null);await mark("b",true);
+  assert.deepEqual(await report(),[]);
+});
+
+test("substitutes move up first and contact reminders are private and persistent", async t => {
+  const original=process.env.SOCCER_ADMIN_SECRET;
+  const adminSecret=process.env.SOCCER_ADMIN_SECRET=randomUUID();
+  t.after(()=>{if(original===undefined)delete process.env.SOCCER_ADMIN_SECRET;else process.env.SOCCER_ADMIN_SECRET=original});
+  const call=fixture();
+  const game={action:"create",adminSecret,date:"2099-12-24",start:"16:00",end:"18:00",location:"Field",capacity:16,subSpots:2};
+  assert.equal((await call({...game,subSpots:15})).status,400);
+  await call(game);
+  const sessionId=(await call()).sessions[0].id;
+  const players=Array.from({length:18},(_,i)=>({name:"Player "+i,playerId:randomUUID(),playerSecret:randomUUID(),
+    action:"register",policyVersion:"player-v1",sessionId,phone:"9705550100"}));
+  for(const [i,player] of players.entries()){
+    const r=await call(player);
+    assert.equal(r.status,i<16?"confirmed":"waitlist");
+    assert.equal(r.substitute,i===14||i===15);
+  }
+  const pending=async()=>(await call({action:"adminList",adminSecret})).sessions[0].pending;
+  assert.deepEqual(await pending(),[]);
+  await call({...players[0],action:"cancel"});
+  const publicGame=(await call()).sessions[0];
+  assert.equal(publicGame.confirmedCount,16);
+  assert.equal(publicGame.waitlistCount,1);
+  assert.equal(publicGame.pending,undefined);
+  assert.equal(publicGame.myMove,undefined);
+  assert.equal(publicGame.confirmed.filter(p=>p.substitute).length,2);
+  const personal=async i=>(await call({...players[i],action:"list"})).sessions[0];
+  assert.equal((await personal(14)).myMove,"substitute");
+  assert.equal((await personal(14)).mySubstitute,false);
+  assert.equal((await personal(16)).myMove,"waitlist");
+  assert.equal((await personal(16)).mySubstitute,true);
+  const ids=await pending();
+  assert.equal(ids.length,2);
+  const contact={action:"adminContacted",sessionId,promotionId:ids[0]};
+  assert.equal((await call(contact)).status,403);
+  assert.equal((await call({...contact,adminSecret})).ok,true);
+  assert.deepEqual(await pending(),[ids[1]]);
+  await call({...players[16],action:"cancel"});
+  assert.equal((await call({...contact,adminSecret,promotionId:ids[1]})).status,409);
+  assert.equal((await pending()).length,1);
+  assert.equal((await personal(17)).myMove,"waitlist");
+  await call({...game,action:"update",sessionId,alert:"snow"});
+  assert.deepEqual(await pending(),[]);
+});

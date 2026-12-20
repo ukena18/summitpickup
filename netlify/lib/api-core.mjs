@@ -1,5 +1,6 @@
 import { randomUUID, createHash, timingSafeEqual } from "node:crypto";
 import { supportRequest } from "./support.mjs";
+import { venueRequest } from "./venues.mjs";
 
 // Bump with the signup notice in public/index.html when terms change.
 const policyVersion = "player-v1";
@@ -98,18 +99,22 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
   }
   async function promote(id) {
     const session = await read(sessionKey(id), null);
-    if (session?.status !== "open") return;
+    if (session?.status !== "open" || gameEndTimestamp(session) <= now()) return;
     const regs = await roster(id);
     const confirmed = regs.filter((r) => r.status === "confirmed");
     const wait = regs.filter((r) => r.status === "waitlist");
-    for (const next of wait.slice(
-      0,
-      Math.max(0, session.capacity - confirmed.length),
-    )) {
+    const seats = confirmed.concat(wait.slice(0, Math.max(0, session.capacity - confirmed.length)));
+    for (const [index,next] of seats.entries()) {
+      const substitute = index >= session.capacity - (session.subSpots || 0);
+      const fromWaitlist = next.status === "waitlist";
+      if (!fromWaitlist && !!next.substitute === substitute) continue;
+      const from = fromWaitlist ? "waitlist" : next.substitute ? "substitute" : "confirmed";
       next.status = "confirmed";
+      next.substitute = substitute;
       next.updatedAt = new Date().toISOString();
+      next.promotion = {id:randomUUID(),from,at:next.updatedAt};
       await save(registrationKey(id, next.playerId), next);
-      await recordEvent("promoted", next.name, { sessionId: id });
+      await recordEvent(from === "confirmed" ? "role_changed" : "promoted", next.name, { sessionId: id, from, substitute });
     }
   }
   return async (event) => {
@@ -118,6 +123,10 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
       if (method === "OPTIONS") return json({ ok: true });
       const body = method === "POST" ? JSON.parse(event.body || "{}") : {};
       const action = method === "GET" ? "list" : body.action;
+      if (["adminVenues","adminVenueSave","adminVenueImages","adminVenueRemove"].includes(action)) {
+        if (!adminOK(body)) return json({ error: "Incorrect admin password." }, 403);
+        return await venueRequest(body,{read,save,all,json});
+      }
       if (typeof action === "string" && action.startsWith("support")) {
         return await supportRequest(body, {
           read,save,all,json,admin:adminOK(body),
@@ -141,6 +150,7 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
           return json({ error: "Incorrect admin password." }, 403);
         const admin = action === "adminList";
         const impact = admin ? impactReport() : null;
+        const misses = new Map();
         const instant = now();
         const sessions = (await all("sessions/"))
           .filter(s => s.status !== "deleted" && (admin || !isArchived(s, now())))
@@ -151,20 +161,39 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
           const mine = regs.find(r =>
             r.playerId === body.playerId && eq(r.secretHash, hash(body.playerSecret || "")));
           const confirmed = regs.filter(r => r.status === "confirmed");
-          if (admin && s.status === "open" && gameEndTimestamp(s) <= instant) impact.include(s, confirmed);
+          if (admin && s.status === "open" && gameEndTimestamp(s) <= instant) {
+            impact.include(s, confirmed);
+            for (const r of confirmed) {
+              if (!r.noShow || r.attended !== false) continue;
+              const key = r.phone || r.playerId;
+              const entry = misses.get(key) || {games:[]};
+              entry.name = r.name;
+              if (!entry.games.includes(s.id)) entry.games.push(s.id);
+              misses.set(key, entry);
+            }
+          }
           const waitlist = regs.filter(r => r.status === "waitlist");
+          const pending = [];
+          if (admin && s.status === "open" && gameEndTimestamp(s)>instant) {
+            for (const r of confirmed) {
+              if (r.promotion && !await read("contacted/"+r.promotion.id,null))
+                pending.push(r.promotion.id);
+            }
+          }
           output.push({
             ...s, archived: isArchived(s, now()),
             myStatus: mine?.status || null,
+            ...(mine?.status === "confirmed" ? {mySubstitute:!!mine.substitute, myMove:mine.promotion?.from} : {}),
             ended: gameEndTimestamp(s) <= instant,
-            confirmed: confirmed.map(r => ({ name: r.name })),
+            confirmed: confirmed.map(r => ({ name: r.name, ...(r.substitute ? {substitute:true} : {}) })),
             waitlist: waitlist.map(r => ({ name: r.name })),
             confirmedCount: confirmed.length,
             waitlistCount: waitlist.length,
-            ...(admin ? { attendedCount: confirmed.filter(r => r.attended === true).length } : {}),
+            ...(admin ? { pending, attendedCount: confirmed.filter(r => r.attended === true).length } : {}),
           });
         }
-        return json({ sessions: output, ...(admin ? { impact: impact.totals() } : {}) });
+        const noShows = [...misses.values()].sort((a,b)=>b.games.length-a.games.length);
+        return json({ sessions: output, ...(admin ? { impact: impact.totals(), noShows } : {}) });
       }
       if (action === "rides" || action === "setRide") {
         const id = clean(body.sessionId), playerId = clean(body.playerId);
@@ -219,6 +248,8 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
             400,
           );
         const venue = body.venue ?? "auto", alert = body.alert ?? "normal";
+        const validSubs = n => Number.isInteger(n) && n >= 0 && n <= capacity-2;
+        if (!validSubs(body.subSpots ?? 0)) return json({error:"Check the substitute spots."},400);
         if (!["auto","indoor","outdoor"].includes(venue) ||
             !["normal","watch","snow","cancelled","notice"].includes(alert) ||
             (alert === "notice" && !clean(body.note)))
@@ -229,6 +260,8 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
           const s = await read(sessionKey(clean(body.sessionId)), null);
           if (!s || s.status === "deleted")
             return json({ error: "Game not found." }, 404);
+          const subSpots = body.subSpots ?? s.subSpots ?? 0;
+          if (!validSubs(subSpots)) return json({error:"Check the substitute spots."},400);
           const confirmed = (await roster(s.id)).filter(
             (r) => r.status === "confirmed",
           ).length;
@@ -241,7 +274,7 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
               409,
             );
           // Older scheduling clients must not clear a cancellation by editing capacity.
-          Object.assign(s, { date, start, end, location, capacity });
+          Object.assign(s, { date, start, end, location, capacity, subSpots });
           if (body.alert !== undefined) Object.assign(s, settings);
           else if (body.venue !== undefined) s.venue = venue;
           await save(sessionKey(s.id), s);
@@ -256,6 +289,7 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
           end,
           location,
           capacity,
+          subSpots: body.subSpots ?? 0,
           ...settings,
           createdAt: new Date().toISOString(),
         };
@@ -273,6 +307,17 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
         await recordEvent("deleted", "organizer", { sessionId: s.id });
         return json({ ok: true });
       }
+      if (action === "adminContacted") {
+        if (!adminOK(body)) return json({error:"Incorrect admin password."},403);
+        const id=clean(body.sessionId);
+        const session=await read(sessionKey(id),null);
+        const r=(await roster(id)).find(r=>r.status==="confirmed" && r.promotion && r.promotion.id===body.promotionId);
+        if (!r || session?.status!=="open" || gameEndTimestamp(session)<=now())
+          return json({error:"The roster has changed. Refresh and try again."},409);
+        // Keep acknowledgments separate so a phone call cannot overwrite a cancellation.
+        await save("contacted/"+r.promotion.id,{at:new Date().toISOString()});
+        return json({ok:true});
+      }
       if (action === "adminRoster") {
         if (!adminOK(body)) return json({ error: "Incorrect admin password." }, 403);
         const id = clean(body.sessionId);
@@ -280,7 +325,9 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
         if (!session || session.status === "deleted") return json({ error: "Game not found." }, 404);
         const players = (await roster(id)).map((r) => ({
           playerId: r.playerId, name: r.name, status: r.status, phone: r.phone || null,
+          substitute: !!r.substitute, promotion:r.promotion,
           attended: r.attended === true,
+          noShow: r.noShow === true,
         }));
         return json({ players });
       }
@@ -316,8 +363,12 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
         const key = registrationKey(id, playerId);
         const r = await read(key, null);
         if (!r || r.status !== "confirmed") return json({ error: "Confirmed player not found." }, 404);
-        if (typeof body.attended !== "boolean") return json({ error: "Attendance must be true or false." }, 400);
-        r.attended = body.attended;
+        if (body.noShow === true && (session.status !== "open" || gameEndTimestamp(session)>now() || body.attended !== false))
+          return json({error:"Only mark a no-show after a completed game."},400);
+        if (body.attended === null) delete r.attended;
+        else if (typeof body.attended === "boolean") r.attended = body.attended;
+        else return json({ error: "Invalid attendance." }, 400);
+        r.noShow = body.noShow === true;
         r.attendanceUpdatedAt = new Date().toISOString();
         await save(key, r);
         await recordEvent("attendance_updated", "admin", { sessionId: id, playerId, attended: body.attended });
@@ -362,23 +413,23 @@ export function createAPI({ read, save, all, now = () => Date.now() }) {
             403,
           );
         const regs = await roster(id);
-        const status =
-          regs.filter((r) => r.status === "confirmed").length < s.capacity
-            ? "confirmed"
-            : "waitlist";
+        const filled = regs.filter(r => r.status === "confirmed").length;
+        const status = filled < s.capacity ? "confirmed" : "waitlist";
+        const substitute = status === "confirmed" && filled >= s.capacity-(s.subSpots || 0);
         const r = {
           sessionId: id,
           playerId,
           name,
           phone,
           secretHash: hash(playerSecret),
+          substitute,
           status,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         };
         await save(key, r);
         await recordEvent("registered", name, { sessionId: id, playerId, status, policyVersion });
-        return json({ ok: true, status });
+        return json({ ok: true, status, substitute });
       }
       if (action === "cancel") {
         const id = clean(body.sessionId),

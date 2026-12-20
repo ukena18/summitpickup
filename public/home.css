@@ -104,8 +104,8 @@ footer{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap
 .value-list { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:22px; }
 .value-list article { border-top:1px solid #514338; padding-top:16px; }
 .value-list img { display:block; margin-bottom:12px; }
-.organizer-contacts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; padding:20px 8px; border-top:1px solid #473b31; font-style:normal; }
-.organizer-contacts div { display:grid; gap:7px; overflow-wrap:anywhere; }
+.organizer-contacts { display:grid; align-content:start; gap:7px; min-width:0; overflow-wrap:anywhere; font-style:normal; }
+.home-support .organizer-contacts h3 { margin:5px 0 2px; }
 .organizer-contacts a { color:#ecc09c; width:fit-content; max-width:100%; text-underline-offset:3px; }
 @media(max-width:1200px) {
   .value-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -246,7 +246,13 @@ html:not(:lang(en)) :is(h1,h2,h3,button,.pill,.impact-stats dt,.home-primary,.ho
 
 /* Support page and its private editor */
 .support-tabs,.support-actions,.sponsor-logos{display:flex;flex-wrap:wrap;gap:10px}
-.support-tabs{margin-top:18px;border-top:1px solid #52463e;padding-top:14px}
+#admin > .panel > .admin-head h2{margin:0}
+#admin > .panel > .admin-head + p{margin:6px 0 0}
+.admin-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:14px;border-top:1px solid #52463e;padding-top:14px}
+@media(max-width:1050px){
+  .admin-toolbar button{padding:10px}
+  .admin-toolbar .support-tabs{gap:4px}
+}
 .support-tabs [aria-pressed=false]{background:transparent;color:#e0cec2}
 .support-layout{display:grid;grid-template-columns:minmax(300px, .8fr) minmax(0,1.45fr);gap:24px;align-items:start}
 .support-layout>div{min-width:0}
@@ -284,3 +290,34 @@ html:not(:lang(en)) :is(h1,h2,h3,button,.pill,.impact-stats dt,.home-primary,.ho
   body:has(#supportPrint)>:not(#supportPrint),#supportPrint button{display:none!important}
   body:has(#supportPrint),#supportPrint,#supportPrint *{background:white!important;color:#161616!important;box-shadow:none!important}
 }
+
+/* Organizer locations and attendance */
+#venueCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));gap:14px}
+#venueCards article,#missedList{min-width:0;overflow-wrap:anywhere}
+#venueCards p{white-space:pre-wrap}
+#venueCards .admin-actions{align-items:center}
+#venueCards a{padding:8px;color:#f6b283}
+#venueForm textarea{width:100%;background:#1c1918;border:1px solid #615956;border-radius:9px;padding:12px;color:inherit;font:inherit;resize:vertical}
+.venue-media{display:grid;gap:12px;margin-top:12px}
+.venue-media img{width:100%;display:block;border-radius:10px;margin-bottom:6px}
+#missedGames{padding:14px;background:#1f1b19;border:1px solid #574336;border-radius:12px;margin-bottom:16px}
+#missedGames summary{cursor:pointer;color:#f5bc90;font-weight:bold}
+.attendance-select{width:auto;max-width:100%;margin:0}
+@media(max-width:1180px){
+  .admin-toolbar button{padding:10px 8px;font-size:14px}
+  .admin-toolbar .support-tabs{gap:4px}
+}
+@media(max-width:600px){
+  .admin-toolbar .support-tabs{display:grid;width:100%;grid-template-columns:1fr 1fr}
+  .attendance-select{width:100%}
+  .admin-card .admin-actions{flex-wrap:wrap}
+}
+
+#callQueue,#myMoves:not(:empty){border:1px solid #99623e;background:#30251f}
+#myMoves:not(:empty){padding:14px 18px;border-radius:14px;margin-bottom:14px;white-space:pre-line;font-weight:700;color:#ffd6b7}
+#callsTitle{margin:0 0 6px;color:#ffbc8c}
+.call-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px 0;border-top:1px solid #624633;overflow-wrap:anywhere}
+.call-row:last-child{padding-bottom:0}
+.call-row a{display:inline-flex;align-items:center;padding:8px;color:#ffca9f;font-weight:700}
+.call-row .admin-actions{align-items:center}
+@media(max-width:600px){.call-row .admin-actions{display:grid;grid-template-columns:1fr}.call-row a{justify-content:center}}
