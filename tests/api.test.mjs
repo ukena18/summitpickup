@@ -300,3 +300,37 @@ test('past games archive 24 hours after end in Denver, remain in admin history, 
   assert.equal((await request({action:'adminAttendance',adminSecret,sessionId:id,playerId:player.playerId,attended:false})).ok,true);
   assert.equal((await request({action:'adminList',adminSecret})).sessions[0].attendedCount,0);
 });
+
+test("impact is admin-only and counts ended games and recorded visits by year", async t => {
+  const adminSecret = randomUUID();
+  const original = process.env.SOCCER_ADMIN_SECRET;
+  process.env.SOCCER_ADMIN_SECRET = adminSecret;
+  t.after(() => {
+    if (original === undefined) delete process.env.SOCCER_ADMIN_SECRET;
+    else process.env.SOCCER_ADMIN_SECRET = original;
+  });
+  const games = ["2025-12-30","2026-01-01","2026-01-02","2026-01-03","2026-01-04","2026-01-05"]
+    .map((date,i) => ({id:String(i), date, start:"18:00", end:"19:30", status:i===3?"deleted":"open"}));
+  const player = {status:"confirmed", attended:true, phone:"+19705550100", playerId:"first", createdAt:"2025-12-01"};
+  const handler = createAPI({
+    now: () => Date.parse("2026-01-05T02:30:00Z"),
+    all: async prefix => {
+      if (prefix==="sessions/") return games;
+      if (prefix==="registrations/1/") return [
+        {...player, playerId:"other-device"}, {...player, phone:null, playerId:"second"},
+        {...player, status:"waitlist"}, {...player, status:"cancelled"},
+      ];
+      if (prefix==="registrations/2/") return [{...player, attended:undefined}];
+      return [player];
+    },
+  });
+  const request = body => handler({httpMethod:"POST",body:JSON.stringify(body)});
+  assert.equal((await request({action:"adminList"})).statusCode,403);
+  assert.equal((await request({action:"adminList",adminSecret:"wrong"})).statusCode,403);
+  const publicData = JSON.parse((await request({action:"list", adminSecret})).body);
+  assert.ok(!("impact" in publicData));
+  assert.ok(publicData.sessions.every(s => !("attendedCount" in s)));
+  const {impact} = JSON.parse((await request({action:"adminList",adminSecret})).body);
+  assert.deepEqual(impact.all, {games:4, minutes:360, visits:4, unique:2, tracked:3, breakdown:{2025:1,2026:3}});
+  assert.deepEqual(impact[2026], {games:3, minutes:270, visits:3, unique:2, tracked:2, breakdown:{"01":3}});
+});

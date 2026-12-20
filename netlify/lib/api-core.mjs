@@ -57,14 +57,16 @@ function impactReport() {
     include(game, confirmed) {
       const year = game.date.slice(0, 4);
       const attendees = confirmed.filter(r => r.attended === true);
+      const tracked = confirmed.some(r => typeof r.attended === "boolean");
       for (const [key, group] of [["all", year], [year, game.date.slice(5, 7)]]) {
         const p = period(key);
         p.games++;
         p.minutes += minutes(game.end) - minutes(game.start);
-        if (confirmed.some(r => typeof r.attended === "boolean")) p.tracked++;
+        if (tracked) p.tracked++;
         p.visits += attendees.length;
         for (const r of attendees) p.players.add(r.phone || r.playerId);
-        p.breakdown[group] = (p.breakdown[group] || 0) + attendees.length;
+        if (tracked) p.breakdown[group] = (p.breakdown[group] ?? 0) + attendees.length;
+        else p.breakdown[group] ??= null;
       }
     },
     totals() {

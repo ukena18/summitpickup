@@ -226,7 +226,8 @@ function renderImpact() {
     const bar = document.createElement('i');
     bar.style.width = (100 * p.breakdown[group] / peak) + '%';
     const count = document.createElement('span');
-    count.textContent = p.breakdown[group] + (p.breakdown[group] === 1 ? ' visit' : ' visits');
+    count.textContent = p.breakdown[group] === null ? 'No data' :
+      p.breakdown[group] + (p.breakdown[group] === 1 ? ' visit' : ' visits');
     row.append(label, bar, count);
     return row;
   });
