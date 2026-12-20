@@ -29,7 +29,7 @@ export default async function invoice(request) {
     const doc = await PDFDocument.create();
     const font = await doc.embedFont(StandardFonts.Helvetica);
     const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-    const logo = await doc.embedJpg(await readFile("public/branding/summit-logo.jpg"));
+    const logo = await doc.embedPng(await readFile("public/branding/summit-footy.png"));
     const ink = rgb(.07,.15,.2), accent = rgb(.61,.29,.09), muted = rgb(.32,.37,.4);
     const white = rgb(1,1,1);
     doc.setTitle("Summit Pickup Footy – Invoice " + number);
@@ -54,8 +54,9 @@ export default async function invoice(request) {
     }
     function beginPage() {
       page = doc.addPage([612,792]);
-      const dimensions = logo.scaleToFit(144,75);
-      page.drawImage(logo,{x:42,y:792-34-dimensions.height,...dimensions});
+      // The centered mark fills about 83% of the transparent square.
+      const size = 172;
+      page.drawImage(logo,{x:31,y:792-72-size/2,width:size,height:size});
       text("INVOICE",566,66,28,bold,ink,true);
       text(number,566,87,11,bold,accent,true);
       text("Issued " + date,566,106,10,font,muted,true);

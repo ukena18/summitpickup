@@ -5,7 +5,7 @@
   dialog.innerHTML = `
     <form autocomplete="off">
       <div class="invoice-heading">
-        <img class="footer-logo" src="/branding/summit-logo.jpg" alt="Summit Pickup Footy">
+        <img class="footer-logo" src="/branding/summit-footy.png" alt="Summit Pickup Footy">
         <h2 id="invoiceTitle">Create invoice</h2>
         <button type="button" class="secondary" id="closeInvoice" aria-label="Close invoice">×</button>
       </div>

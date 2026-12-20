@@ -9,4 +9,4 @@
   status = 200
 
 [functions.invoice]
-  included_files = ["public/branding/summit-logo.jpg"]
+  included_files = ["public/branding/summit-footy.png"]
