@@ -542,10 +542,10 @@ async function managePlayers(id,archive=false){
   try{
     const {players}=await api({action:'adminRoster',adminSecret:organizerSecret,sessionId:id});
     if(!current())return;
-    box.innerHTML=players.length?'<p class="small muted">'+(archive?tr('Check the players who attended this game. These records are saved.'):tr('Edit player names, remove registrations, or mark attendance.'))+'</p>'+players.map(p=>`<div class="attendance-player"><div class="attendance-name"><strong>${escapeHTML(p.name)}</strong> <span class="small muted">(${escapeHTML(tr(p.substitute?'substitute':p.status))})</span><div class="player-contact">${/^\+[1-9]\d{7,14}$/.test(p.phone||'') ? `<a href="tel:${p.phone}">${p.phone}</a>` : tr('No phone on file')}</div></div><div class="admin-actions">${p.status==='confirmed'?`<select class="attendance-select" aria-label="${tr('Attendance')} · ${escapeHTML(p.name)}" onchange="this.disabled=true;setAttendance('${id}',${escapeHTML(JSON.stringify(p.playerId))},this.value)">
+    box.innerHTML=players.length?'<p class="small muted">'+(archive?tr('Check the players who attended this game. These records are saved.'):tr('Edit player names, remove registrations, or mark attendance.'))+'</p>'+players.map(p=>`<div class="attendance-player"><div class="attendance-name"><strong>${escapeHTML(p.displayName)}</strong> <span class="small muted">(${escapeHTML(tr(p.substitute?'substitute':p.status))})</span><div class="player-contact">${/^\+[1-9]\d{7,14}$/.test(p.phone||'') ? `<a href="tel:${p.phone}">${p.phone}</a>` : tr('No phone on file')}</div></div><div class="admin-actions">${p.status==='confirmed'?`<select class="attendance-select" aria-label="${tr('Attendance')} · ${escapeHTML(p.displayName)}" onchange="this.disabled=true;setAttendance('${id}',${escapeHTML(JSON.stringify(p.playerId))},this.value)">
 <option value="">${tr('Unmarked')}</option><option value="present" ${p.attended?'selected':''}>${tr('Attended')}</option>
 ${adminSessions.some(g=>g.id===id && g.ended && g.status==='open')||p.noShow?`<option value="missed" ${p.noShow?'selected':''}>${tr('No-show')}</option>`:''}</select>`:''}${archive?'':`<button class="secondary" onclick="editPlayer('${id}',${escapeHTML(JSON.stringify(p.playerId))})">${tr('Edit name')}</button><button class="danger" onclick="removePlayer('${id}',${escapeHTML(JSON.stringify(p.playerId))})">${tr('Remove')}</button>`}</div></div>`).join(''):'<p class="muted">'+tr('No players registered.')+'</p>';
-    playerRosters[id]=players.map(({playerId,name})=>({playerId,name}));
+    playerRosters[id]=players.map(({playerId,name,displayName})=>({playerId,name,displayName}));
   }catch(e){
     if(!current())return;
     if(e.status===403){lockAdmin();return}
@@ -569,7 +569,7 @@ async function editPlayer(id,playerId){
 }
 async function removePlayer(id,playerId){
   const player=playerRosters[id]?.find(p=>p.playerId===playerId);if(!player)return;
-  if(!confirm(tr('Remove ')+player.name+tr(' from this game? This will release their spot.')))return;
+  if(!confirm(tr('Remove ')+player.displayName+tr(' from this game? This will release their spot.')))return;
   try{await api({action:'adminRemovePlayer',adminSecret:organizerSecret,sessionId:id,playerId});await load(true);await managePlayers(id);message(tr('Player removed from this game.'))}catch(e){message(e.message)}
 }
 async function audit(){

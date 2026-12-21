@@ -374,7 +374,8 @@ export function createAPI({ read, save, all, backupService, now = () => Date.now
         const session = await read(sessionKey(id), null);
         if (!session || session.status === "deleted") return json({ error: "Game not found." }, 404);
         const players = (await roster(id)).map((r) => ({
-          playerId: r.playerId, name: r.name, status: r.status, phone: r.phone || null,
+          playerId: r.playerId, name: r.name, displayName: publicName(r.name),
+          status: r.status, phone: r.phone || null,
           substitute: !!r.substitute, promotion:r.promotion,
           attended: r.attended === true,
           noShow: r.noShow === true,

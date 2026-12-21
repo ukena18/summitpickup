@@ -257,6 +257,8 @@ test("organizer can edit and remove a player while keeping device authentication
   assert.equal((await call({action:"adminEditPlayer",sessionId,adminSecret,playerId:players[0].playerId,name:"Renamed Player"})).ok,true);
   res = await call({action:"adminRoster",sessionId,adminSecret});
   assert.equal(res.players.find(p=>p.playerId===players[0].playerId).name,"Renamed Player");
+  assert.equal(res.players.find(p=>p.playerId===players[0].playerId).displayName,"Renamed P.");
+  assert.equal((await call()).sessions[0].confirmed[0].name,"Renamed P.");
   assert.equal((await call({action:"adminRemovePlayer",sessionId,adminSecret,playerId:players[0].playerId})).ok,true);
   res = await call({action:"adminRoster",sessionId,adminSecret});
   assert.equal(res.players.length,2);

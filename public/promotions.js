@@ -47,7 +47,7 @@ const callQueue=(()=>{
           row.className='call-row';
           const info=document.createElement('div');
           const name=document.createElement('strong');
-          name.textContent=p.name+' · '+moveLabel(p.promotion.from,p.substitute);
+          name.textContent=p.displayName+' · '+moveLabel(p.promotion.from,p.substitute);
           const details=document.createElement('div');
           details.className='small muted';
           details.textContent=game.date+' · '+formatGameTime(game.start)+' MT · '+game.location;
