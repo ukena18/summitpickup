@@ -160,7 +160,7 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
   <div id="viewerCounter" class="photo-viewer-counter" aria-live="polite"></div>
 </dialog>
 <section id="games" class="hide"><div class="layout"><div><div class="row"><h2 class="section-heading" id="gamesHeading">Upcoming games</h2><button class="secondary" onclick="load()">↻ Refresh</button></div>
-<p class="small muted">Check here before leaving. Only Josh can cancel games.</p><p class="live-label" id="syncStatus" role="status">Updating player counts…</p><div id="gameList" aria-live="polite"><div class="panel">Loading games…</div></div></div><aside class="sidebar"><div class="panel"><h3 style="margin-top:0">Your player profile</h3><label for="playerName">Display name</label><input id="playerName" maxlength="100" placeholder="First name and last initial"><p class="small muted">Used when you register. Your registration belongs to this browser; don't clear its data if you need to cancel.</p><div id="myStats" class="help">Loading your games…</div></div><div class="panel"><strong>How it works</strong><p class="small muted">Browse upcoming games, register to play, or join the waitlist if a game is full. Cancel anytime to free your spot for someone else.</p></div></aside></div></section><section id="admin" class="hide">
+<p class="small muted">Check here before leaving. Only Josh can cancel games.</p><p class="live-label" id="syncStatus" role="status">Updating player counts…</p><div id="gameList" aria-live="polite"><div class="panel">Loading games…</div></div></div><aside class="sidebar"><div class="panel"><h3 style="margin-top:0">Your player profile</h3><label for="playerName">Display name</label><input id="playerName" maxlength="100" placeholder="First name and last initial"><p class="small muted">Used when you register. Your registration belongs to this browser; don't clear its data if you need to cancel.</p><div id="myStats" class="help">Loading your games…</div><button class="secondary game-review" type="button" id="pastReviews">Review past games</button></div><div class="panel"><strong>How it works</strong><p class="small muted">Browse upcoming games, register to play, or join the waitlist if a game is full. Cancel anytime to free your spot for someone else.</p></div></aside></div></section><section id="admin" class="hide">
   <aside id="adminRail" class="panel">
     <button type="button" id="railToggle" aria-controls="adminMenu" aria-expanded="true"><span>Collapse menu</span></button>
     <div class="admin-toolbar" id="adminMenu">
@@ -195,7 +195,7 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
 <section id="reportsPanel" class="hide">
   <div class="panel">
     <div class="review-head"><h3>Player reviews</h3><button id="reviewExport" type="button" disabled>Download all reviews (CSV)</button></div>
-    <p class="small muted">Check for personal details before publishing. The private CSV includes registration names and phone numbers.</p>
+    <p class="small muted">New reviews appear immediately. You can hide a review at any time. The private CSV includes registration names and phone numbers.</p>
     <details id="reviewInbox"><summary>Manage reviews</summary><div id="adminReviews"></div></details>
     <p role="status" id="reviewAdminStatus" class="small"></p>
   </div>
@@ -337,6 +337,7 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
   <h2 id="reviewTitle">Leave a review</h2>
   <p id="reviewStatus" role="status"></p>
   <form id="reviewForm" class="hide">
+    <p class="small muted">Choose any game you attended, including archived games.</p>
     <label for="reviewGame">Game you played</label><select id="reviewGame" required></select>
     <fieldset class="review-stars"><legend>Rating</legend>
       <label><input type="radio" name="rating" value="1" required aria-label="1 / 5"><span>★</span></label>
@@ -348,7 +349,7 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
     <label for="reviewText">How was your game?</label>
     <textarea id="reviewText" maxlength="600" required rows="4"></textarea>
     <p class="small"><strong id="publicReviewer"></strong></p>
-    <p class="small muted">After approval, your rating, comment and display name will be public. Josh can download your registration name and phone number with your review. Keep personal details out of your comment.</p>
+    <p class="small muted">Your rating, comment and public name appear immediately. Josh can download your registration name and phone number. Keep personal details out of your comment.</p>
     <button id="sendReview" type="submit">Submit review</button>
   </form>
 </dialog>

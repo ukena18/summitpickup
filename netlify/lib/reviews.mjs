@@ -7,6 +7,20 @@ export function publicName(value) {
   return initial ? first+" "+initial[0].toUpperCase()+"." : first;
 }
 
+// Registrations already use international format. Also recognize older US numbers.
+function numberFor(r){
+  const raw=String(r.phone||"").trim();
+  const digits=raw.replace(/\D/g,"");
+  if(!/^\d{7,15}$/.test(digits))return "";
+  return !raw.startsWith("+") && digits.length===10 ? "1"+digits : digits;
+}
+
+export function reviewKeys(gameId,r,hash){
+  const legacy=hash(JSON.stringify([gameId,r.playerId]));
+  const phone=numberFor(r);
+  return phone ? [hash(JSON.stringify([gameId,"phone",phone])),legacy] : [legacy];
+}
+
 export async function reviewRequest(body,{admin,json,all,read,save,hash,eq,now,gameEndTimestamp}) {
   const {action}=body;
   if(action.startsWith("admin") && !admin)return json({error:"Incorrect admin password."},403);
@@ -31,40 +45,50 @@ export async function reviewRequest(body,{admin,json,all,read,save,hash,eq,now,g
   if(typeof playerId!=="string" || !playerId || playerId.length>100 || playerId.includes("/") ||
       typeof playerSecret!=="string" || !playerSecret)return denied();
   const instant=now();
-  const eligible=async game=>{
-    if(game?.status!=="open" || gameEndTimestamp(game)>instant)return null;
-    const r=await read("registrations/"+game.id+"/"+playerId,null);
-    if(r?.status!=="confirmed" || r.attended!==true || !eq(r.secretHash,hash(playerSecret)))return null;
-    const id=hash(JSON.stringify([game.id,playerId]));
-    const existing=await read("reviews/"+id,null);
-    return {r,id,existing};
-  };
+  const sessions=(await all("sessions/")).filter(g=>g.status==="open" && gameEndTimestamp(g)<=instant);
+  const finished=new Set(sessions.map(g=>g.id));
+  const players=(await all("registrations/")).filter(r=>finished.has(r.sessionId) &&
+    r.status==="confirmed" && r.attended===true && !r.noShow);
+  const secret=hash(playerSecret);
+  const owned=players.filter(r=>r.playerId===playerId && eq(r.secretHash,secret));
+  if(!owned.length)return action==="reviewGames"?json({games:[]}):denied();
+
+  // Never accept a phone lookup from the client. For other devices, also check
+  // the public name to avoid mixing histories on shared or reassigned numbers.
+  const identity=r=>JSON.stringify([numberFor(r),publicName(r.name).toLowerCase()]);
+  const known=new Set(owned.filter(numberFor).map(identity));
+  const matches=new Map();
+  for(const r of players)if(known.has(identity(r)))matches.set(r.sessionId,r);
+  for(const r of owned)matches.set(r.sessionId,r);
+
+  const reviewed=new Set((await all("reviews/")).map(r=>r.id));
+  // Count earlier browser-keyed reviews against the phone limit too.
+  for(const r of players){
+    const [key,legacy]=reviewKeys(r.sessionId,r,hash);
+    if(legacy && reviewed.has(legacy))reviewed.add(key);
+  }
   if(action==="reviewGames"){
     const games=[];
-    const sessions=(await all("sessions/")).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start));
-    for(let i=0;i<sessions.length;i+=12){
-      const page=await Promise.all(sessions.slice(i,i+12).map(async g=>{
-        const result=await eligible(g);
-        if(!result || result.existing)return null;
-        return {id:g.id,date:g.date,start:g.start,location:g.location,name:publicName(result.r.name)};
-      }));
-      games.push(...page.filter(Boolean));
+    sessions.sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start));
+    for(const g of sessions){
+      const r=matches.get(g.id);
+      if(!r || reviewed.has(reviewKeys(g.id,r,hash)[0]))continue;
+      games.push({id:g.id,date:g.date,start:g.start,location:g.location,name:publicName(r.name)});
     }
     return json({games});
   }
   const {sessionId,rating}=body;
-  if(typeof sessionId!=="string" || !sessionId || sessionId.includes("/"))return denied();
-  const game=await read("sessions/"+sessionId,null);
-  const match=await eligible(game);
-  if(!match)return denied();
-  const {id,r,existing}=match;
-  if(existing)return json({error:"You already reviewed this game."},409);
+  const game=sessions.find(g=>g.id===sessionId);
+  const r=matches.get(sessionId);
+  if(!game || !r)return denied();
+  const [id]=reviewKeys(sessionId,r,hash);
+  if(reviewed.has(id))return json({error:"You already reviewed this game."},409);
   const comment=typeof body.comment==="string"?body.comment.trim():"";
   if(!Number.isInteger(rating)||rating<1||rating>5||!comment||comment.length>600)
     return json({error:"Choose 1 to 5 stars and write up to 600 characters."},400);
   if(/@|(?:\p{N}[\s()+.\-]*){7}|https?:\/\/|www\./iu.test(comment.normalize("NFKC")))
     return json({error:"Remove contact details and links before submitting."},400);
-  await save("reviews/"+id,{id,name:r.name,phone:r.phone||"",rating,comment,
-    date:game.date,start:game.start,location:game.location,created:new Date(instant).toISOString(),status:"pending"});
+  await save("reviews/"+id,{id,sessionId,name:r.name,phone:r.phone||"",rating,comment,
+    date:game.date,start:game.start,location:game.location,created:new Date(instant).toISOString(),status:"published"});
   return json({ok:true});
 }

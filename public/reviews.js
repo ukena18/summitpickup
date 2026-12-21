@@ -58,8 +58,8 @@ const reviews=(()=>{
   }
   $('moreReviews').onclick=()=>{limit+=6;draw()};
   function drawAdmin(){
-    const pending=queue.filter(r=>r.status==='pending').length;
-    $('reviewAdminStatus').textContent=tr('Pending approval')+' · '+pending+' / '+queue.length;
+    const live=queue.filter(r=>r.status==='published').length;
+    $('reviewAdminStatus').textContent=tr('published')+' · '+live+' / '+queue.length;
     $('reviewExport').disabled=!queue.length;
     $('adminReviews').replaceChildren(...queue.map(r=>card(r,true)));
   }
@@ -72,7 +72,7 @@ const reviews=(()=>{
     try{
       const result=await admin('adminReviews');
       if(token!==adminVersion)return;
-      queue=result.reviews.sort((a,b)=>Number(b.status==='pending')-Number(a.status==='pending'));
+      queue=result.reviews;
       drawAdmin();
     }catch(err){if(token===adminVersion)$('reviewAdminStatus').textContent=tr(err.message)}
   }
@@ -92,7 +92,7 @@ const reviews=(()=>{
     $('publicReviewer').textContent=selected?tr('Public name')+' · '+selected.name:'';
   }
   select.onchange=preview;
-  $('writeReview').onclick=()=>open();
+  $('pastReviews').onclick=$('writeReview').onclick=()=>open();
   $('reviewClose').onclick=()=>dialog.close();
   async function open(id){
     const token=++formVersion;
@@ -103,7 +103,7 @@ const reviews=(()=>{
       if(token!==formVersion)return;
       choices=result.games;
       if(!choices.length || (id&&!choices.some(g=>g.id===id))){
-        $('reviewStatus').textContent=tr('No games available to review. Use your signup browser after Josh marks you present. One review per game.');
+        $('reviewStatus').textContent=tr('No games to review. Use your signup browser after attendance is confirmed. One review per phone number per game.');
         return;
       }
       select.replaceChildren(...choices.map(g=>new Option(g.date+' · '+formatGameTime(g.start)+' · '+g.location,g.id)));
@@ -119,8 +119,9 @@ const reviews=(()=>{
       await player('submitReview',{sessionId:select.value,rating:Number(form.elements.rating.value),comment:$('reviewText').value});
       if(token===formVersion){
         form.classList.add('hide');
-        $('reviewStatus').textContent=tr('Thank you! Josh will check your review before publishing it.');
+        $('reviewStatus').textContent=tr('Thank you! Your review is live.');
       }
+      refresh();
       load(true);
     }catch(err){if(token===formVersion)$('reviewStatus').textContent=tr(err.message)}
     finally{$('sendReview').disabled=false}
