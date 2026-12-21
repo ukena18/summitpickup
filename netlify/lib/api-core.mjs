@@ -2,7 +2,7 @@ import { randomUUID, createHash, timingSafeEqual } from "node:crypto";
 import { supportRequest } from "./support.mjs";
 import { venueRequest } from "./venues.mjs";
 import { contributions } from "./contributions.mjs";
-import { publicName, reviewKeys, reviewRequest } from "./reviews.mjs";
+import { publicName, reviewKeys, reviewMatches, reviewRequest } from "./reviews.mjs";
 
 // Bump with the signup notice in public/index.html when terms change.
 const policyVersion = "player-v1";
@@ -197,8 +197,10 @@ export function createAPI({ read, save, all, backupService, now = () => Date.now
           .filter(s => s.status !== "deleted" && (admin || !isArchived(s, instant)))
           .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
         const output = [];
+        const reviewPlayers = [];
         for (const s of sessions) {
           const regs = await roster(s.id);
+          if (body.playerId && body.playerSecret) reviewPlayers.push(...regs);
           const mine = regs.find(r =>
             r.playerId === body.playerId && eq(r.secretHash, hash(body.playerSecret || "")));
           const confirmed = regs.filter(r => r.status === "confirmed");
@@ -228,14 +230,17 @@ export function createAPI({ read, save, all, backupService, now = () => Date.now
             myStatus: mine?.status || null,
             ...(mine?.status === "confirmed" ? {mySubstitute:!!mine.substitute, myMove:mine.promotion?.from} : {}),
             ended: endsAt <= instant,
-            ...(mine?.status==="confirmed" && mine.attended===true && endsAt<=instant && s.status==="open"
-              ? {reviewed:(await Promise.all(reviewKeys(s.id,mine,hash).map(key=>read("reviews/"+key,null)))).some(Boolean)} : {}),
             confirmed: confirmed.map(r => ({ name: publicName(r.name), ...(r.substitute ? {substitute:true} : {}) })),
             waitlist: waitlist.map(r => ({ name: publicName(r.name) })),
             confirmedCount: confirmed.length,
             waitlistCount: waitlist.length,
             ...(admin ? { pending, attendedCount: confirmed.filter(r => r.attended === true).length } : {}),
           });
+        }
+        const matches=reviewMatches(sessions,reviewPlayers,body,{hash,eq,gameEndTimestamp},instant);
+        for(const game of output){
+          const player=matches.get(game.id);
+          if(player)game.reviewed=(await Promise.all(reviewKeys(game.id,player,hash).map(key=>read("reviews/"+key,null)))).some(Boolean);
         }
         const noShows = [...misses.values()].sort((a,b)=>b.games.length-a.games.length);
         return json({ sessions: output.sort(scheduleOrder), ...(admin ? { impact: impact.totals(), noShows } : {}) });

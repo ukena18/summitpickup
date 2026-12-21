@@ -38,6 +38,23 @@ test("only attendees can review, including archived games, and only admin sees p
   assert.equal(session.reviewed,false);
   assert.equal(session.confirmed[0].name,"María P.");
   assert.ok(!JSON.stringify(session).includes("9705550100"));
+  // A confirmed future signup in a new browser links to the old attendance.
+  await call("create",{adminSecret,date:"2027-01-02",start:"19:00",end:"21:00",capacity:2,location:"Gym"});
+  const next=(await call("list")).sessions[0].id;
+  const returning={...player,sessionId:next,playerId:randomUUID(),playerSecret:randomUUID(),name:"María P.",phone:"+1 (970) 555-0100"};
+  assert.equal((await call("register",returning)).status,"confirmed");
+  assert.deepEqual((await call("reviewGames",returning)).games.map(g=>g.id),[sessionId]);
+  assert.deepEqual((await call("reviewGames",{...returning,playerSecret:randomUUID()})).games,[]);
+  assert.equal((await submit(returning)).code,403);
+  const oldCard=(await call("list",returning)).sessions.find(g=>g.id===sessionId);
+  assert.equal(oldCard.reviewed,false);
+  assert.equal(oldCard.myStatus,null);
+  assert.equal((await submit(returning,{sessionId})).code,200);
+  assert.equal((await call("list",returning)).sessions.find(g=>g.id===sessionId).reviewed,true);
+  assert.equal((await submit(player)).code,409);
+  // Reset the fixture for the independent archived-game checks.
+  records.delete("sessions/"+next);
+  for(const key of records.keys())if(key.startsWith("reviews/"))records.delete(key);
   now+=5*86400000;
   assert.equal((await call("list",player)).sessions.length,0);
   assert.equal((await call("reviewGames",player)).games[0].name,"María P.");

@@ -21,6 +21,27 @@ export function reviewKeys(gameId,r,hash){
   return phone ? [hash(JSON.stringify([gameId,"phone",phone])),legacy] : [legacy];
 }
 
+// A current confirmed booking can identify a returning player. Only completed,
+// attended games are review targets. Never use a phone supplied in a review request.
+export function reviewMatches(sessions,registrations,body,{hash,eq,gameEndTimestamp},instant){
+  const matches=new Map();
+  if(!body.playerId || !body.playerSecret)return matches;
+  const open=new Map(sessions.filter(g=>g.status==="open").map(g=>[g.id,gameEndTimestamp(g)]));
+  const confirmed=registrations.filter(r=>open.has(r.sessionId) && r.status==="confirmed" && !r.noShow);
+  const secret=hash(body.playerSecret);
+  const owned=new Set(confirmed.filter(r=>r.playerId===body.playerId && eq(r.secretHash,secret)));
+  const identity=r=>JSON.stringify([numberFor(r),publicName(r.name).toLowerCase()]);
+  const known=new Set();
+  for(const r of owned){
+    if(numberFor(r) && (open.get(r.sessionId)>instant || r.attended===true))known.add(identity(r));
+  }
+  for(const r of confirmed){
+    if(!(open.get(r.sessionId)<=instant) || r.attended!==true)continue;
+    if(owned.has(r) || (!matches.has(r.sessionId) && known.has(identity(r))))matches.set(r.sessionId,r);
+  }
+  return matches;
+}
+
 export async function reviewRequest(body,{admin,json,all,read,save,hash,eq,now,gameEndTimestamp}) {
   const {action}=body;
   if(action.startsWith("admin") && !admin)return json({error:"Incorrect admin password."},403);
@@ -45,21 +66,10 @@ export async function reviewRequest(body,{admin,json,all,read,save,hash,eq,now,g
   if(typeof playerId!=="string" || !playerId || playerId.length>100 || playerId.includes("/") ||
       typeof playerSecret!=="string" || !playerSecret)return denied();
   const instant=now();
-  const sessions=(await all("sessions/")).filter(g=>g.status==="open" && gameEndTimestamp(g)<=instant);
-  const finished=new Set(sessions.map(g=>g.id));
-  const players=(await all("registrations/")).filter(r=>finished.has(r.sessionId) &&
-    r.status==="confirmed" && r.attended===true && !r.noShow);
-  const secret=hash(playerSecret);
-  const owned=players.filter(r=>r.playerId===playerId && eq(r.secretHash,secret));
-  if(!owned.length)return action==="reviewGames"?json({games:[]}):denied();
-
-  // Never accept a phone lookup from the client. For other devices, also check
-  // the public name to avoid mixing histories on shared or reassigned numbers.
-  const identity=r=>JSON.stringify([numberFor(r),publicName(r.name).toLowerCase()]);
-  const known=new Set(owned.filter(numberFor).map(identity));
-  const matches=new Map();
-  for(const r of players)if(known.has(identity(r)))matches.set(r.sessionId,r);
-  for(const r of owned)matches.set(r.sessionId,r);
+  const sessions=await all("sessions/");
+  const players=await all("registrations/");
+  const matches=reviewMatches(sessions,players,body,{hash,eq,gameEndTimestamp},instant);
+  if(!matches.size)return action==="reviewGames"?json({games:[]}):denied();
 
   const reviewed=new Set((await all("reviews/")).map(r=>r.id));
   // Count earlier browser-keyed reviews against the phone limit too.
