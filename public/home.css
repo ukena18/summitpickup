@@ -413,19 +413,54 @@ body:has(#adminDrawer[open]){overflow:hidden}
 }
 
 /* Community reviews */
-.reviews{padding:32px 0 12px;margin-top:24px;border-top:1px solid #51453c}
+.reviews{grid-column:1/-1;min-width:0;padding:22px 0 12px;margin-top:10px;border-top:1px solid #51453c}
 .review-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .review-head :is(h2,h3){margin:0}
 .reviews .review-head h2{font-size:clamp(25px,3vw,36px)}
-#reviewCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#home .reviews h2{margin:0}
+.review-toolbar,#reviewNav{display:flex;align-items:center;gap:10px}
+.review-toolbar{justify-content:space-between;margin:10px 0 14px;flex-wrap:wrap}
+#ratingSummary{margin:0;font-size:14px}
+#reviewRange{color:#dfc9b8;font-size:13px;font-variant-numeric:tabular-nums}
+#reviewNav button{width:42px;height:42px;padding:0;border-radius:50%;font:26px/1 system-ui;background:#302722;color:#ffc295;border:1px solid #73533c}
+#reviewNav button:disabled{opacity:.42}
+#reviewNav button:enabled:hover{background:#503725}
+#reviewCards{--columns:3;display:grid;grid-auto-flow:column;gap:14px;grid-auto-columns:calc((100% + 14px)/var(--columns) - 14px);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:start}
+#reviewCards::-webkit-scrollbar{display:none}
+#reviewCards .review-card{scroll-snap-align:start;min-width:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;background:#24201e}
+#reviewCards .review-card:only-child{grid-column:span var(--columns)}
+#reviewCards p{width:100%;margin:2px 0;color:#eee0d7}
+#reviewCards p.short{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#reviewCards .review-expand{background:none;color:#ffb47d;padding:6px 0;font-size:14px}
+#reviewCards .review-expand[hidden]{display:none}
+#reviewCards .review-expand:hover{text-decoration:underline}
 .review-card{padding:18px;border:1px solid #51453c;border-radius:14px;background:#282322;overflow-wrap:anywhere}
 .review-card p{line-height:1.55;white-space:pre-line;margin:10px 0 14px}
 .review-card strong{color:#f4c3a1;font-size:14px}
 #reviewInbox summary{cursor:pointer;color:#fac092;font-weight:bold}
-#adminReviews .review-card,#moreReviews{margin-top:12px}
+#adminReviews .review-card{margin-top:12px}
 .review-score{letter-spacing:2px;color:#ffb47d;font-size:20px}
 .game-review{margin-left:8px}
-#reviewDialog{max-height:90dvh}
+#reviewDialog{max-height:90dvh;width:min(500px,calc(100% - 24px));color-scheme:dark;overscroll-behavior:contain}
+#reviewTitle{margin:0 42px 12px 0}
+#reviewStatus:empty{display:none}
+#gamePickerLabel{font-weight:700;margin:16px 0 6px}
+#gamePicker{background:#1d1918;border:1px solid #69574b;border-radius:12px}
+#gamePicker[open],#reviewDialog textarea:focus{border-color:#efad7b}
+#gamePicker summary,#gameOptions button{position:relative;padding:12px 40px 12px 14px;cursor:pointer;list-style:none;overflow-wrap:anywhere}
+#gamePicker summary::-webkit-details-marker{display:none}
+#gamePicker summary:after{content:"";position:absolute;right:17px;top:calc(50% - 7px);width:9px;height:9px;border:solid #ffb47d;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#gamePicker[open] summary:after{transform:rotate(225deg);top:calc(50% - 3px)}
+#gamePicker strong,#gamePicker span span,#gameOptions span{display:block;line-height:1.4}
+#gamePicker strong{color:#ffe9d9;font-size:15px}
+#gamePicker span span,#gameOptions span{color:#ccbbb0;font-weight:400;font-size:14px;margin-top:3px}
+#gameOptions{max-height:min(220px,35dvh);overflow:auto;border-top:1px solid #574a43;padding:5px}
+#gameOptions button{display:block;background:transparent;text-align:left;width:100%}
+#gameOptions button:hover,#gameOptions button[aria-pressed=true]{background:#3e3028}
+#gameOptions button[aria-pressed=true]:after{content:"✓";position:absolute;right:14px;top:30%;color:#ffb47d}
+#gamePicker :focus-visible{outline:2px solid #ffb47d;outline-offset:-3px;border-radius:10px}
+#publicReviewer{color:#ffc295}
+#sendReview{width:100%;min-height:44px}
 #reviewDialog textarea{display:block;width:100%;background:#191716;color:inherit;font:inherit;padding:10px;border:1px solid #6a5b52;border-radius:10px;resize:vertical}
 .review-stars{display:flex;gap:2px;margin:16px 0 0;padding:0;border:0;min-width:0}
 .review-stars legend{font-weight:bold}
@@ -434,5 +469,6 @@ body:has(#adminDrawer[open]){overflow:hidden}
 .review-stars span{font-size:29px;color:#92837b}
 .review-stars label:has(:checked) span,.review-stars label:has(~ label :checked) span{color:#ffb47d}
 .review-stars label:focus-within{outline:2px solid #ffb47d;border-radius:8px}
-@media(max-width:800px){#reviewCards{grid-template-columns:1fr}}
+@media(max-width:1000px){#reviewCards{--columns:2}}
+@media(max-width:660px){#reviewCards{--columns:1}}
 @media(max-width:480px){#reviewDialog{padding:18px}.review-head button{min-height:42px;font-size:14px;padding:10px 12px}}

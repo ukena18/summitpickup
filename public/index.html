@@ -68,9 +68,16 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
 </section>
   <section class="reviews" aria-labelledby="reviewHeading">
     <div class="review-head"><h2 id="reviewHeading">Player reviews</h2><button type="button" class="home-outline" id="writeReview">Leave a review</button></div>
-    <p class="muted" id="ratingSummary"></p>
+    <div class="review-toolbar">
+      <p class="muted" id="ratingSummary"></p>
+      <div id="reviewNav" class="hide">
+        <button type="button" id="reviewPrev" aria-label="Previous review" aria-controls="reviewCards">‹</button>
+        <span id="reviewRange" aria-live="polite"></span>
+        <button type="button" id="reviewNext" aria-label="Next review" aria-controls="reviewCards">›</button>
+      </div>
+    </div>
     <div id="reviewCards"></div>
-    <button type="button" class="secondary hide" id="moreReviews">Show more reviews</button>
+
   </section>
 </section><section id="about" class="footy-home hide" aria-label="About Summit Pickup Footy">
   <section class="club-mission">
@@ -338,7 +345,11 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
   <p id="reviewStatus" role="status"></p>
   <form id="reviewForm" class="hide">
     <p class="small muted">Choose any game you attended, including archived games.</p>
-    <label for="reviewGame">Game you played</label><select id="reviewGame" required></select>
+    <div id="gamePickerLabel">Game you played</div>
+    <details id="gamePicker">
+      <summary aria-labelledby="gamePickerLabel reviewGame"><span id="reviewGame"></span></summary>
+      <div id="gameOptions"></div>
+    </details>
     <fieldset class="review-stars"><legend>Rating</legend>
       <label><input type="radio" name="rating" value="1" required aria-label="1 / 5"><span>★</span></label>
       <label><input type="radio" name="rating" value="2" aria-label="2 / 5"><span>★</span></label>
