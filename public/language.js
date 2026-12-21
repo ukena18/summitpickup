@@ -455,7 +455,7 @@ const siteLanguage = (() => {
     "registered": ["inscritos","angemeldet"],
     "waitlisted": ["en espera","auf der Warteliste"],
     "View attendance & players": ["Ver asistencia y jugadores","Anwesenheit und Spieler"],
-    "No archived games yet. Games move here 24 hours after their scheduled end.": ["Los partidos se archivan aquí 24 horas después de su hora de finalización.","Spiele erscheinen hier 24 Stunden nach dem geplanten Ende."],
+    "No archived games yet. Games move here 4 days after their scheduled end.": ["Los partidos se archivan aquí 4 días después de su hora de finalización.","Spiele erscheinen hier 4 Tage nach dem geplanten Ende."],
     "This game is no longer available.": ["Este partido ya no está disponible.","Dieses Spiel ist nicht mehr verfügbar."],
     "You’re on the roster": ["Ya estás en la lista","Du stehst auf der Liste"],
     "Join the waitlist": ["Únete a la lista de espera","Auf die Warteliste"],

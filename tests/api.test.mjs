@@ -264,7 +264,29 @@ test("organizer can edit and remove a player while keeping device authentication
   assert.equal((await call({action:"adminRemovePlayer",sessionId,adminSecret,playerId:players[0].playerId})).status,404);
 });
 
-test('past games archive 24 hours after end in Denver, remain in admin history, and track attendance', async (t) => {
+test("player and admin schedules put active games first and recent results last", async t => {
+  const original = process.env.SOCCER_ADMIN_SECRET;
+  const adminSecret = process.env.SOCCER_ADMIN_SECRET = randomUUID();
+  t.after(() => {
+    if (original === undefined) delete process.env.SOCCER_ADMIN_SECRET;
+    else process.env.SOCCER_ADMIN_SECRET = original;
+  });
+  const games = [20,25,21,22,24,23].map(day => ({
+    id:String(day),date:"2026-12-"+day,start:"19:00",end:"21:00",
+    status: day===23 ? "cancelled" : "open"
+  }));
+  const handler = createAPI({
+    now:()=>Date.parse("2026-12-22T20:00:00-07:00"),
+    all:async prefix=>prefix==="sessions/" ? games : []
+  });
+  for (const action of ["list","adminList"]) {
+    const response = await handler({httpMethod:"POST",body:JSON.stringify({action,adminSecret})});
+    const {sessions} = JSON.parse(response.body);
+    assert.deepEqual(sessions.map(s=>s.id),["22","24","25","23","21","20"]);
+  }
+});
+
+test('past games archive four days after end in Denver, remain in admin history, and track attendance', async (t) => {
   const original=process.env.SOCCER_ADMIN_SECRET;
   process.env.SOCCER_ADMIN_SECRET='test-admin-password';
   t.after(()=>{if(original===undefined)delete process.env.SOCCER_ADMIN_SECRET;else process.env.SOCCER_ADMIN_SECRET=original;});
@@ -287,10 +309,11 @@ test('past games archive 24 hours after end in Denver, remain in admin history, 
   assert.equal((await request({action:'adminAttendance',adminSecret:'wrong',sessionId:id,playerId:player.playerId,attended:true})).status,403);
   assert.equal((await request({action:'adminAttendance',adminSecret,sessionId:id,playerId:player.playerId,attended:true})).ok,true);
   assert.equal((await request({action:'adminList',adminSecret})).sessions[0].attendedCount,1);
-  // In November Frisco is MST: 20:00 Wed -> 03:00 UTC Thursday; archive at 03:00 UTC Friday.
-  clock=Date.parse('2026-11-13T02:59:59Z');
+  // 20:00 Wednesday in Frisco is 03:00 UTC Thursday. Archive at 03:00 UTC Monday.
+  clock=Date.parse('2026-11-16T02:59:59.999Z');
   assert.equal((await request({action:'list'})).sessions.length,1);
-  clock=Date.parse('2026-11-13T03:00:00Z');
+  assert.equal((await request({action:'adminList',adminSecret})).sessions[0].archived,false);
+  clock=Date.parse('2026-11-16T03:00:00Z');
   assert.equal((await request({action:'list'})).sessions.length,0);
   const archive=(await request({action:'adminList',adminSecret})).sessions;
   assert.equal(archive.length,1);

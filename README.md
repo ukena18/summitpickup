@@ -45,7 +45,7 @@ The interface now uses a midnight-blue dark theme across its calendar, game deta
 
 ## Admin archive & attendance (new)
 
-- Games remain publicly visible until **24 hours after scheduled end**, using the America/Denver time zone, then disappear from public upcoming games.
+- Games remain publicly visible until **4 days after scheduled end**, using the America/Denver time zone, then disappear from public upcoming games.
 - The protected **Admin** dashboard keeps all past games under **Game archive & attendance** without deleting existing Netlify Blobs data.
 - Click **View attendance & players** and check **Attended** beside each confirmed player to record actual turnout. Counts update and persist in Blobs across redeployments.
 - Admin login wording is now **Admin → Password → Log in**. The password still comes from the existing `SOCCER_ADMIN_SECRET` Netlify environment variable.

@@ -44,7 +44,13 @@ function mountainTimestamp(day, time) {
 }
 export const gameEndTimestamp = session => mountainTimestamp(session.date,session.end);
 export const isArchived = (session, nowMs = Date.now()) =>
-  nowMs >= gameEndTimestamp(session) + 24 * 60 * 60 * 1000;
+  nowMs >= gameEndTimestamp(session) + 4 * 24 * 60 * 60 * 1000;
+
+function scheduleOrder(a,b) {
+  if (a.ended !== b.ended) return a.ended ? 1 : -1;
+  if (a.ended) return b.endsAt - a.endsAt;
+  return Number(a.status === "cancelled") - Number(b.status === "cancelled") || a.startsAt - b.startsAt;
+}
 
 // Keep identifiers inside the request. Only aggregate numbers leave this helper.
 function impactReport() {
@@ -185,7 +191,7 @@ export function createAPI({ read, save, all, backupService, now = () => Date.now
         const misses = new Map();
         const instant = now();
         const sessions = (await all("sessions/"))
-          .filter(s => s.status !== "deleted" && (admin || !isArchived(s, now())))
+          .filter(s => s.status !== "deleted" && (admin || !isArchived(s, instant)))
           .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
         const output = [];
         for (const s of sessions) {
@@ -214,7 +220,7 @@ export function createAPI({ read, save, all, backupService, now = () => Date.now
           }
           const endsAt = gameEndTimestamp(s);
           output.push({
-            ...s, archived: isArchived(s, now()),
+            ...s, archived: isArchived(s, instant),
             startsAt: mountainTimestamp(s.date,s.start), endsAt,
             myStatus: mine?.status || null,
             ...(mine?.status === "confirmed" ? {mySubstitute:!!mine.substitute, myMove:mine.promotion?.from} : {}),
@@ -227,7 +233,7 @@ export function createAPI({ read, save, all, backupService, now = () => Date.now
           });
         }
         const noShows = [...misses.values()].sort((a,b)=>b.games.length-a.games.length);
-        return json({ sessions: output, ...(admin ? { impact: impact.totals(), noShows } : {}) });
+        return json({ sessions: output.sort(scheduleOrder), ...(admin ? { impact: impact.totals(), noShows } : {}) });
       }
       if (action === "rides" || action === "setRide") {
         const id = clean(body.sessionId), playerId = clean(body.playerId);
