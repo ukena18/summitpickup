@@ -1,4 +1,4 @@
-(() => {
+const downloadCSV = (() => {
   const form=$('attendanceReport');
   let session=0, status, revision=0;
   const call=(action,fields={})=>api({action,adminSecret:organizerSecret,...fields});
@@ -38,6 +38,15 @@
     if(/^\s*[=+@\-＝＋＠－]/u.test(text))text="'"+text;
     return '"'+text.replaceAll('"','""')+'"';
   }
+  function downloadCSV(lines,filename){
+      const csv=lines.map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
+      const url=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
+      const link=document.createElement('a');
+      link.href=url;
+      link.download=filename;
+      document.body.append(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
   form.onsubmit=async e=>{
     e.preventDefault();
     const token=session,from=$('reportFrom').value,to=$('reportTo').value;
@@ -53,13 +62,7 @@
       header[1]+=' (MT)';header[2]+=' (MT)';
       const lines=[header,...rows.map(([date,start,end,place,name,role,mark])=>
         [date,start,end,place,name,tr(role),tr(mark)])];
-      const csv=lines.map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
-      const url=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
-      const link=document.createElement('a');
-      link.href=url;
-      link.download='summit-attendance-'+(from||'start')+'-'+(to||'latest')+'.csv';
-      document.body.append(link);link.click();link.remove();
-      setTimeout(()=>URL.revokeObjectURL(url),30000);
+      downloadCSV(lines,'summit-attendance-'+(from||'start')+'-'+(to||'latest')+'.csv');
       message.textContent=tr('Rows exported')+' · '+rows.length;
     }catch(err){if(token===session)message.textContent=tr(err.message)}
     finally{if(token===session)$('reportDownload').disabled=false}
@@ -72,4 +75,5 @@
     $('backupNow').disabled=$('reportDownload').disabled=false;
     for(const id of ['reportMessage','backupMessage','backupStatus','nightlyStatus'])$(id).textContent='';
   });
+  return downloadCSV;
 })();

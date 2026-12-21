@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import test from "node:test";
+import {createAPI} from "../netlify/lib/api-core.mjs";
+
+test("only attendees can review, including archived games, and only admin sees private data", async t=>{
+  const old=process.env.SOCCER_ADMIN_SECRET;
+  const adminSecret=process.env.SOCCER_ADMIN_SECRET=randomUUID();
+  t.after(()=>{if(old===undefined)delete process.env.SOCCER_ADMIN_SECRET;else process.env.SOCCER_ADMIN_SECRET=old});
+  let now=Date.parse("2026-12-20T10:00:00-07:00");
+  const records=new Map();
+  const api=createAPI({
+    now:()=>now,read:async(k,f)=>structuredClone(records.get(k)??f),
+    save:async(k,v)=>records.set(k,structuredClone(v)),
+    all:async prefix=>[...records].filter(([k])=>k.startsWith(prefix)).map(([,v])=>structuredClone(v))
+  });
+  const call=async(action,params={})=>{
+    const result=await api({httpMethod:"POST",body:JSON.stringify({...params,action})});
+    return {code:result.statusCode,...JSON.parse(result.body)};
+  };
+  await call("create",{adminSecret,date:"2026-12-20",start:"19:00",end:"21:00",capacity:2,location:"Gym"});
+  const sessionId=(await call("list")).sessions[0].id;
+  const users=["María Jane Pérez","Alex Test","Jo Waitlist"].map(name=>({
+    name,sessionId,playerId:randomUUID(),playerSecret:randomUUID(),policyVersion:"player-v1",phone:"9705550100"
+  }));
+  for(const user of users)await call("register",user);
+  const [player,noShow,waiting]=users;
+  await call("adminAttendance",{adminSecret,sessionId,playerId:player.playerId,attended:true});
+  const submit=(user,data={})=>call("submitReview",{...user,comment:"Great team!",rating:5,...data});
+  assert.equal((await submit(player)).code,403);
+  now+=86400000;
+  assert.equal((await submit(noShow)).code,403);
+  await call("adminAttendance",{adminSecret,sessionId,playerId:noShow.playerId,attended:false,noShow:true});
+  assert.equal((await submit(noShow)).code,403);
+  assert.equal((await submit(waiting)).code,403);
+  assert.equal((await submit(player,{playerSecret:randomUUID()})).code,403);
+  const session=(await call("list",player)).sessions[0];
+  assert.equal(session.reviewed,false);
+  assert.equal(session.confirmed[0].name,"María P.");
+  assert.ok(!JSON.stringify(session).includes("9705550100"));
+  now+=5*86400000;
+  assert.equal((await call("list",player)).sessions.length,0);
+  assert.equal((await call("reviewGames",player)).games[0].name,"María P.");
+  for(const data of [{rating:0},{rating:6},{comment:"970-555-0100"},{comment:"test@example.com"},{comment:" "}])
+    assert.equal((await submit(player,data)).code,400);
+  assert.equal((await submit(player,{name:"Fake",phone:"fake",status:"published"})).ok,true);
+  assert.equal((await submit(player)).code,409);
+  assert.deepEqual((await call("reviewGames",player)).games,[]);
+  assert.deepEqual((await call("publicReviews")).reviews,[]);
+  assert.equal((await call("adminReviews")).code,403);
+  const [review]=(await call("adminReviews",{adminSecret})).reviews;
+  assert.equal(review.phone,"+19705550100");
+  assert.equal(review.name,player.name);
+  assert.equal(review.status,"pending");
+  assert.equal((await call("adminReviewStatus",{id:review.id,status:"published"})).code,403);
+  await call("adminReviewStatus",{adminSecret,id:review.id,status:"published"});
+  assert.deepEqual((await call("publicReviews")).reviews,[{name:"María P.",rating:5,comment:"Great team!"}]);
+  await call("adminReviewStatus",{adminSecret,id:review.id,status:"hidden"});
+  assert.deepEqual((await call("publicReviews")).reviews,[]);
+  assert.equal((await call("adminReviews",{adminSecret})).reviews[0].status,"hidden");
+});

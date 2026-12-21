@@ -2,6 +2,7 @@ import { randomUUID, createHash, timingSafeEqual } from "node:crypto";
 import { supportRequest } from "./support.mjs";
 import { venueRequest } from "./venues.mjs";
 import { contributions } from "./contributions.mjs";
+import { publicName, reviewRequest } from "./reviews.mjs";
 
 // Bump with the signup notice in public/index.html when terms change.
 const policyVersion = "player-v1";
@@ -131,6 +132,8 @@ export function createAPI({ read, save, all, backupService, now = () => Date.now
       if (method === "OPTIONS") return json({ ok: true });
       const body = method === "POST" ? JSON.parse(event.body || "{}") : {};
       const action = method === "GET" ? "list" : body.action;
+      if (["adminReviews","adminReviewStatus","publicReviews","reviewGames","submitReview"].includes(action))
+        return await reviewRequest(body,{admin:adminOK(body),json,all,read,save,hash,eq,now,gameEndTimestamp});
       if (action==="adminContributionSave" || action==="adminContributions") {
         if (!adminOK(body)) return json({error:"Incorrect admin password."},403);
         return await contributions(body,{save,all,json,now});
@@ -225,8 +228,10 @@ export function createAPI({ read, save, all, backupService, now = () => Date.now
             myStatus: mine?.status || null,
             ...(mine?.status === "confirmed" ? {mySubstitute:!!mine.substitute, myMove:mine.promotion?.from} : {}),
             ended: endsAt <= instant,
-            confirmed: confirmed.map(r => ({ name: r.name, ...(r.substitute ? {substitute:true} : {}) })),
-            waitlist: waitlist.map(r => ({ name: r.name })),
+            ...(mine?.status==="confirmed" && mine.attended===true && endsAt<=instant && s.status==="open"
+              ? {reviewed:!!await read("reviews/"+hash(JSON.stringify([s.id,mine.playerId])),null)} : {}),
+            confirmed: confirmed.map(r => ({ name: publicName(r.name), ...(r.substitute ? {substitute:true} : {}) })),
+            waitlist: waitlist.map(r => ({ name: publicName(r.name) })),
             confirmedCount: confirmed.length,
             waitlistCount: waitlist.length,
             ...(admin ? { pending, attendedCount: confirmed.filter(r => r.attended === true).length } : {}),
