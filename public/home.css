@@ -354,6 +354,9 @@ html:not(:lang(en)) :is(h1,h2,h3,button,.pill,.impact-stats dt,.home-primary,.ho
 .split-label{display:inline-block;background:#493428;border:1px solid #72533e;color:#ffbf8e;border-radius:20px;font-weight:700;font-size:13px;padding:5px 11px}
 .split-hours{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;border-top:1px solid #55483f;margin-top:15px}
 .split-hour{position:relative;min-width:0;padding-top:16px;container-type:inline-size}
+.split-hour.assigned-hour{margin-top:8px;padding:12px;border-radius:12px;background:#ffb47d0d;box-shadow:inset 0 0 0 1px #e6a372}
+.assigned-hour .hour-heading{color:#ffd6b7}
+.hour-badge{display:inline-block;margin-bottom:8px;padding:4px 10px;border-radius:99px;background:#ffb47d;color:#271a12;font-size:13px}
 .split-hour+.split-hour:before{content:"";position:absolute;left:-16px;top:16px;bottom:0;border-left:1px solid #55483f}
 .split-hour .roster-players{grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr))}
 .split-hour .day-tools{margin:0;flex:0 0 auto}

@@ -13,6 +13,8 @@ const siteLanguage = (() => {
     "This hour is full. Choose a player to swap hours.": ["Esta hora está llena. Elige con quién intercambiar el horario.","Diese Stunde ist voll. Wähle einen Spieler zum Tauschen."],
     "The next waitlisted player fills the open spot.": ["Si hay lista de espera, el siguiente jugador ocupará el lugar libre.","Der nächste Spieler auf der Warteliste rückt nach."],
     "Hour changed": ["Cambio de hora","Spielzeit geändert"],
+    "Your game time changed": ["Cambió tu horario de juego","Deine Spielzeit hat sich geändert"],
+    "Your hour": ["Tu horario","Deine Spielzeit"],
     "Hour changed. Contact the affected players.": ["Horario actualizado. Avisa a los jugadores afectados.","Spielzeit geändert. Informiere die betroffenen Spieler."],
     "Duplicate signups excluded. Only the first signup per phone number counts.": ["Se excluyeron inscripciones duplicadas. Solo cuenta la primera por teléfono.","Doppelte Anmeldungen ausgeschlossen. Pro Telefonnummer zählt nur die erste Anmeldung."],
     "Another signup is in progress. Please try again.": ["Hay otra inscripción en curso. Inténtalo de nuevo.","Eine andere Anmeldung läuft gerade. Bitte versuche es erneut."],

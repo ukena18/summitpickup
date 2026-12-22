@@ -93,11 +93,21 @@ test("only the organizer can move or swap players and waitlist promotions are pr
   const status=async user=>(await call("list",user)).sessions.map(s=>s.myStatus);
   assert.deepEqual(await status(users[0]),[null,"confirmed"]);
   assert.deepEqual(await status(users[14]),["confirmed",null]);
+  const changedHours=async user=>(await call("list",{...user,adminSecret:""})).sessions
+    .filter(s=>s.myMove==="Hour changed").map(s=>s.id);
+  assert.deepEqual(await changedHours(users[0]),[secondId]);
+  assert.deepEqual(await changedHours(users[14]),[split.sessionId]);
+  assert.deepEqual(await changedHours(users[1]),[]);
+  assert.deepEqual(await changedHours({...users[0],playerSecret:users[1].playerSecret}),[]);
+  assert.deepEqual(await changedHours({}),[]);
   assert.ok((await call("cancel",{...users[15],sessionId:secondId})).ok);
   assert.ok((await call("adminMoveHour",{...move,playerId:users[2].playerId})).ok);
   assert.deepEqual(await status(users[2]),[null,"confirmed"]);
+  assert.deepEqual(await changedHours(users[2]),[secondId]);
+  assert.deepEqual(await changedHours(users[28]),[]);
   assert.deepEqual(await status(users[28]),["confirmed",null]);
   assert.ok((await call("cancel",{...users[2],sessionId:secondId})).ok);
+  assert.deepEqual(await changedHours(users[2]),[]);
   await call("cancel",users[3]);
   assert.equal((await call("register",users[2])).sessionId,secondId);
 });
