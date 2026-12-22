@@ -65,6 +65,10 @@ export async function moveHour(body,ctx){
     const player=source.players.find(p=>p.playerId===body.playerId);
     if(!source.available || !dest.available || !player || dest.session.id!==body.toId ||
        dest.players.some(p=>samePlayer(p,player)))return json({error:stale},409);
+    const supervisor=body.action==="adminAddSupervisor";
+    if(supervisor && (body.swapId || player.status!=="confirmed"))return json({error:stale},409);
+    if(supervisor && (!dest.space || dest.players.some(p=>p.status==="waitlist")))
+      return json({error:"An open spot with no waitlist is required."},409);
     const swap=dest.players.find(p=>p.playerId===body.swapId && p.status==="confirmed");
     if(body.swapId && (!swap || player.status!=="confirmed" || source.players.some(p=>samePlayer(p,swap))))
       return json({error:stale},409);
@@ -73,10 +77,16 @@ export async function moveHour(body,ctx){
     const changes=[];
     for(const [p,to] of swap?[[player,dest],[swap,source]]:[[player,dest]]){
       const next={...p,sessionId:to.session.id,status:"confirmed",substitute:false,updatedAt:at,
-        promotion:{id:randomUUID(),at,from:"Hour changed"}};
+        promotion:{id:randomUUID(),at,from:supervisor?"Supervisor added":"Hour changed"}};
       for(const k of ["ride","attended","attendanceUpdatedAt","noShow"])delete next[k];
       const previous=await read(regKey(next),null);
       if(previous && previous.secretHash!==p.secretHash)return json({error:stale},409);
+      if(supervisor){
+        next.createdAt=at;
+        await save(regKey(next),next);
+        await recordEvent("Supervisor added","organizer",{sessionId:game.id,toId:to.session.id,playerId:p.playerId});
+        return json({ok:true});
+      }
       changes.push([p,{...p,status:"moved",updatedAt:at}],[previous||{...next,status:"moved"},next]);
     }
     try{

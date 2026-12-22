@@ -68,7 +68,25 @@ const gameSplit=(()=>{
   function moveButton(id,p){
     const other=partner(id);
     if(!other || (p.status==='waitlist'&&other.confirmedCount>=other.capacity))return '';
-    return `<button class="secondary move-player" onclick="gameSplit.move('${id}',${escapeHTML(JSON.stringify(p.playerId))})">${tr('Move to')} ${formatGameTime(other.start)}</button>`;
+    if(other.supervisorIds?.includes(p.playerId))return `<span class="pill hour-seen">${tr('Supervisor · Both hours')}</span>`;
+    const args=`'${id}',${escapeHTML(JSON.stringify(p.playerId))}`;
+    const move=`<button class="secondary move-player" onclick="gameSplit.move(${args})">${tr('Move to')} ${formatGameTime(other.start)}</button>`;
+    if(p.status!=='confirmed')return move;
+    const full=other.confirmedCount>=other.capacity || other.waitlistCount;
+    return move+`<button class="secondary supervisor-button" onclick="gameSplit.supervise(${args})" ${full?'disabled':''}>${tr(full?'Both hours · No open spot':'Supervise both hours')}</button>`;
+  }
+  async function supervise(id,playerId){
+    const player=playerRosters[id]?.find(p=>p.playerId===playerId);
+    const other=partner(id);
+    if(!player||!other||!organizerSecret)return;
+    if(!window.confirm(player.displayName+' · '+other.date+' · '+formatGameTime(other.start)+' MT\n'+tr('Keep the current spot and add this player to the other hour as supervisor?')))return;
+    try{
+      await api({action:'adminAddSupervisor',adminSecret:organizerSecret,sessionId:id,toId:other.id,playerId});
+      await load(true);
+      if(!organizerSecret)return;
+      await Promise.all([id,other.id].map(hour=>managePlayers(hour)));
+      message(tr('Supervisor added'));
+    }catch(e){message(e.message);await load(true)}
   }
   async function move(id,playerId){
     const player=playerRosters[id]?.find(p=>p.playerId===playerId);
@@ -89,7 +107,7 @@ const gameSplit=(()=>{
       const full=confirmed.length>=other.capacity;
       if(full){
         swap.add(new Option(tr('Select a player'),''));
-        for(const p of confirmed)swap.add(new Option(p.displayName+' · '+(p.phone||tr('No phone on file')),p.playerId));
+        for(const p of confirmed)if(!other.supervisorIds?.includes(p.playerId))swap.add(new Option(p.displayName+' · '+(p.phone||tr('No phone on file')),p.playerId));
         $('swapLabel').classList.remove('hide');
       }
       $('moveNote').textContent=tr(full?'This hour is full. Choose a player to swap hours.':'The next waitlisted player fills the open spot.');
@@ -115,5 +133,5 @@ const gameSplit=(()=>{
   moveDialog.oncancel=e=>{if(swap.disabled)e.preventDefault()};
   moveDialog.onclose=()=>{moving=null;swap.replaceChildren();$('moveDetails').textContent=''};
   document.addEventListener('adminlogout',()=>moveDialog.close());
-  return {open,button,move,moveButton};
+  return {open,button,move,moveButton,supervise};
 })();

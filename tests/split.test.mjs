@@ -148,6 +148,45 @@ test("only the moved player can acknowledge their current hour, separately from 
   assert.deepEqual((await game()).hourReplies,[]);
 });
 
+test("only an admin can add a confirmed supervisor to both hours without moving anyone",async t=>{
+  const {call,split,users,records}=await fixture(t,15);
+  const {secondId}=await call("adminSplitGame",split);
+  const sessionId=split.sessionId,playerId=users[0].playerId;
+  const add={sessionId,toId:secondId,playerId};
+  const source=records.get("registrations/"+sessionId+"/"+playerId);
+  source.attended=true;
+  assert.equal((await call("adminAddSupervisor",{...add,adminSecret:""})).code,403);
+  assert.equal((await call("adminAddSupervisor",{...add,swapId:users[14].playerId})).code,409);
+  assert.ok((await call("adminAddSupervisor",add)).ok);
+  assert.equal((await call("adminAddSupervisor",add)).code,409);
+  assert.equal((await call("adminMoveHour",add)).code,409);
+  const mine=(await call("list",users[0])).sessions;
+  assert.deepEqual(mine.map(g=>g.myStatus),["confirmed","confirmed"]);
+  assert.deepEqual(mine.map(g=>g.confirmedCount),[14,2]);
+  assert.equal(mine[1].myMove,"Supervisor added");
+  assert.equal(mine[1].supervisorIds,undefined);
+  assert.equal((await call("list",users[1])).sessions[1].myHourId,undefined);
+  assert.ok((await call("confirmHour",{...users[0],sessionId:secondId,promotionId:mine[1].myHourId})).ok);
+  const admin=(await call("adminList")).sessions;
+  assert.deepEqual(admin.map(g=>g.supervisorIds),[[playerId],[playerId]]);
+  assert.equal(admin[1].hourReplies[0].state,"seen");
+  assert.equal(records.get("registrations/"+secondId+"/"+playerId).attended,undefined);
+  assert.equal((await call("register",{...users[1],sessionId:secondId})).code,409);
+  assert.ok((await call("cancel",{...users[0],sessionId:secondId})).ok);
+  assert.deepEqual((await call("adminList")).sessions[0].supervisorIds,[]);
+  assert.deepEqual((await call("list",users[0])).sessions.map(g=>g.myStatus),["confirmed",null]);
+  assert.equal((await call("register",{...users[0],sessionId:secondId})).code,409);
+});
+
+test("supervisors cannot displace a full roster or skip the waitlist",async t=>{
+  const {call,split,users}=await fixture(t,29);
+  const {secondId}=await call("adminSplitGame",split);
+  const add={sessionId:split.sessionId,toId:secondId,playerId:users[0].playerId};
+  assert.equal((await call("adminAddSupervisor",add)).code,409);
+  await call("cancel",{...users[14],sessionId:secondId});
+  assert.equal((await call("adminAddSupervisor",{...add,playerId:users[28].playerId})).code,409);
+});
+
 test("overflow beyond 28 waits in signup order for hour one",async t=>{
   const {call,users,split}=await fixture(t,30);
   await call("adminSplitGame",split);

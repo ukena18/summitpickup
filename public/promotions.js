@@ -23,8 +23,8 @@ function renderMyMoves(games){
       row.className='move-notice';
       const day=new Date(g.date+'T12:00:00').toLocaleDateString(siteLanguage.locale,{month:'short',day:'numeric'});
       const role=g.mySubstitute?'substitute':g.myStatus;
-      if(g.myMove==='Hour changed' && g.myStatus==='confirmed'){
-        row.textContent=tr('Your game time changed')+' · '+day+' · '+formatGameTime(g.start)+' – '+formatGameTime(g.end)+' MT';
+      if((g.myMove==='Hour changed'||g.myMove==='Supervisor added') && g.myStatus==='confirmed'){
+        row.textContent=tr(g.myMove==='Supervisor added'?'Your supervisor shift':'Your game time changed')+' · '+day+' · '+formatGameTime(g.start)+' – '+formatGameTime(g.end)+' MT';
         if(g.myHourSeen){
           const seen=document.createElement('strong');
           seen.className='hour-seen';
@@ -128,7 +128,7 @@ const callQueue=(()=>{
           row.className='call-row';
           const info=document.createElement('div');
           const name=document.createElement('strong');
-          name.textContent=p.displayName+' · '+(p.promotion.from==='Hour changed'?tr('New time · Needs contact'):moveLabel(p.promotion.from,p.substitute,p.status));
+          name.textContent=p.displayName+' · '+(p.promotion.from==='Supervisor added'?tr('Supervisor · Needs contact'):p.promotion.from==='Hour changed'?tr('New time · Needs contact'):moveLabel(p.promotion.from,p.substitute,p.status));
           const details=document.createElement('div');
           details.className='small muted';
           details.textContent=game.date+' · '+formatGameTime(game.start)+' MT · '+game.location;

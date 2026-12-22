@@ -526,7 +526,7 @@ function scheduleCards(games){
         <span class="split-label">${tr('Game split · Assigned times')} · 7v7</span>
         ${gameDay.entrance(s)}
       </div>
-      ${signup?`<div class="split-signup"><span>${tr(signup.blocked?'Already signed up. Only Josh can change your hour.':'One hour per player. We assign your time when you sign up.')}</span>
+      ${signup?`<div class="split-signup"><span>${tr(s.myStatus==='confirmed'&&second.myStatus==='confirmed'&&!s.ended&&!second.ended&&s.status==='open'&&second.status==='open'?'Supervisor · Both hours':signup.blocked?'Already signed up. Only Josh can change your hour.':'One hour per player. We assign your time when you sign up.')}</span>
         ${signup.blocked?'':`<button onclick="openRegistration('${s.id}')">${tr(signup.full?'Join the waitlist':'✓ Register to play')}</button>`}</div>`:''}
       <div class="split-hours">${gameHour(s,true)}${gameHour(second,true)}</div>
     </section>`;

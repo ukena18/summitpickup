@@ -101,6 +101,7 @@ export function createAPI({ read, save, all, claimSplit, backupService, now = ()
   const registrationKey = (id, playerId) =>
     "registrations/" + id + "/" + playerId;
   const active = (r) => r.status === "confirmed" || r.status === "waitlist";
+  const needsHourReply = from => from==="Hour changed" || from==="Supervisor added";
   async function roster(id,includeInactive=false) {
     const regs = (await all("registrations/" + id + "/"))
       .filter(r=>includeInactive || active(r))
@@ -133,7 +134,7 @@ export function createAPI({ read, save, all, claimSplit, backupService, now = ()
       if (method === "OPTIONS") return json({ ok: true });
       const body = method === "POST" ? JSON.parse(event.body || "{}") : {};
       const action = method === "GET" ? "list" : body.action;
-      if(action==="adminMoveHour"){
+      if(action==="adminMoveHour" || action==="adminAddSupervisor"){
         if(!adminOK(body))return json({error:"Incorrect admin password."},403);
         return await moveHour(body,{read,save,roster,claimSplit,json,now,gameEndTimestamp,promote,recordEvent});
       }
@@ -234,7 +235,7 @@ export function createAPI({ read, save, all, claimSplit, backupService, now = ()
           const waitlist = regs.filter(r => r.status === "waitlist");
           const pending = [], hourReplies = [];
           const upcoming=s.status==="open" && gameEndTimestamp(s)>instant;
-          const myHour=upcoming && mine?.status==="confirmed" && mine.promotion?.from==="Hour changed"
+          const myHour=upcoming && mine?.status==="confirmed" && needsHourReply(mine.promotion?.from)
             ? mine.promotion.id : null;
           if (admin && s.status === "open" && gameEndTimestamp(s)>instant) {
             const changes=regs.filter(r=>r.promotion);
@@ -242,12 +243,12 @@ export function createAPI({ read, save, all, claimSplit, backupService, now = ()
               const batch=changes.slice(i,i+12);
               const results=await Promise.all(batch.map(async r=>{
                 const {id,from}=r.promotion;
-                if(from==="Hour changed" && await read("hourSeen/"+id,null))return "seen";
+                if(needsHourReply(from) && await read("hourSeen/"+id,null))return "seen";
                 return await read("contacted/"+id,null) ? "contacted" : "pending";
               }));
               batch.forEach((r,index)=>{
                 if(results[index]==="pending")pending.push(r.promotion.id);
-                else if(r.promotion.from==="Hour changed")
+                else if(needsHourReply(r.promotion.from))
                   hourReplies.push({name:publicName(r.name),state:results[index]});
               });
             }
@@ -276,6 +277,11 @@ export function createAPI({ read, save, all, claimSplit, backupService, now = ()
             const first=byId.get(pair.id);
             first.secondHourId=second.id;
             if(first.status==='open' && second.status==='open'){
+              if(admin && upcomingRosters.has(first.id) && upcomingRosters.has(second.id)){
+                const ids=new Set(upcomingRosters.get(first.id).filter(p=>p.status==="confirmed").map(p=>p.playerId));
+                first.supervisorIds=second.supervisorIds=upcomingRosters.get(second.id)
+                  .filter(p=>p.status==="confirmed" && ids.has(p.playerId)).map(p=>p.playerId);
+              }
               if(first.myStatus && !second.myStatus)second.otherHourBooked=true;
               if(second.myStatus && !first.myStatus)first.otherHourBooked=true;
             }
@@ -423,7 +429,7 @@ export function createAPI({ read, save, all, claimSplit, backupService, now = ()
           return json({error:"No matching active registration for this device."},403);
         const session=await read(sessionKey(id),null);
         if(session?.status!=="open" || session.splitLock || gameEndTimestamp(session)<=now() ||
-          r.status!=="confirmed" || r.promotion?.from!=="Hour changed" || r.promotion.id!==body.promotionId)
+          r.status!=="confirmed" || !needsHourReply(r.promotion?.from) || r.promotion.id!==body.promotionId)
           return json({error:"The roster has changed. Refresh and try again."},409);
         // A later move gets its own ID, even if the player returns to this hour.
         await save("hourSeen/"+r.promotion.id,{at:new Date(now()).toISOString()});
