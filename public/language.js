@@ -1,6 +1,10 @@
 // English source text maps to Spanish and German. Never translate player input.
 const siteLanguage = (() => {
   const translations = {
+    "Game split · Choose one hour": ["Partido dividido · Elige una hora","Spiel aufgeteilt · Wähle eine Stunde"],
+    "One hour per player. Cancel your current signup before switching hours.": ["Una hora por jugador. Cancela tu inscripción antes de cambiar de hora.","Eine Stunde pro Person. Melde dich vor dem Wechsel von der bisherigen Stunde ab."],
+    "Duplicate signups excluded. Only the first signup per phone number counts.": ["Se excluyeron inscripciones duplicadas. Solo cuenta la primera por teléfono.","Doppelte Anmeldungen ausgeschlossen. Pro Telefonnummer zählt nur die erste Anmeldung."],
+    "Another signup is in progress. Please try again.": ["Hay otra inscripción en curso. Inténtalo de nuevo.","Eine andere Anmeldung läuft gerade. Bitte versuche es erneut."],
     "Split game": ["Dividir partido","Spiel aufteilen"],
     "Game split": ["Partido dividido","Spiel aufgeteilt"],
     "7v7, no substitutes. The first 14 play the first hour and the next 14 play the second. Confirmed players go first, then the waitlist in signup order. Anyone left joins the first hour’s waitlist.": ["7 contra 7, sin suplentes. Los primeros 14 juegan la primera hora y los siguientes 14 la segunda. Primero van los confirmados y después la lista de espera por orden de inscripción. Los demás quedan en espera para la primera hora.","7 gegen 7 ohne Ersatzspieler. Die ersten 14 spielen in der ersten Stunde, die nächsten 14 in der zweiten. Zuerst kommen bestätigte Spieler, dann die Warteliste in Anmeldereihenfolge. Alle übrigen kommen auf die Warteliste der ersten Stunde."],

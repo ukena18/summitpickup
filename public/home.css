@@ -344,6 +344,7 @@ html:not(:lang(en)) :is(h1,h2,h3,button,.pill,.impact-stats dt,.home-primary,.ho
 .next-banner .kickoff{display:inline-block;margin:0 2px;padding:4px 9px;border-radius:7px;color:#ffcb9f;background:#453327;font-weight:700;font-size:14px}
 .split-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .split-head .venue-chip{max-width:100%;overflow-wrap:anywhere}
+.split-limit{font-size:14px;line-height:1.45;color:#f5c39e;border-left:3px solid #dba67f;padding:8px 12px;background:#30251f;border-radius:6px}
 .split-label{display:inline-block;background:#493428;border:1px solid #72533e;color:#ffbf8e;border-radius:20px;font-weight:700;font-size:13px;padding:5px 11px}
 .split-hours{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;border-top:1px solid #55483f;margin-top:15px}
 .split-hour{position:relative;min-width:0;padding-top:16px;container-type:inline-size}

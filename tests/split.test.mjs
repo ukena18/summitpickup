@@ -80,9 +80,10 @@ test("7v7 fills hour one before hour two, then asks the admin only after the wai
   const publicList=await call("list");
   assert.equal(publicList.sessions[0].vacancy,undefined);
   assert.ok(!JSON.stringify(publicList).includes("970555"));
+  assert.equal((await call("register",users[14])).code,409);
+  assert.ok((await call("cancel",{...users[14],sessionId:secondId})).ok);
   assert.equal((await call("register",users[14])).status,"confirmed");
   assert.equal((await schedule())[0].vacancy,undefined);
-  assert.ok((await call("cancel",{...users[14],sessionId:secondId})).ok);
 });
 
 test("overflow beyond 28 waits in signup order for hour one",async t=>{
@@ -134,4 +135,34 @@ test("admin refresh recovers an interrupted split on either side of publication"
   assert.equal((await call("adminList")).sessions.length,2);
   assert.equal(records.get(key).end,"20:30");
   assert.equal(records.get(key).splitLock,undefined);
+});
+
+test("split limits browser and phone across confirmed, waitlisted and legacy hours",async t=>{
+  const {call,split,users,records}=await fixture(t,16);
+  const {secondId}=await call("adminSplitGame",split);
+  delete records.get("sessions/"+secondId).firstHourId;
+  const second={...users[0],sessionId:secondId};
+  assert.equal((await call("register",{...second,phone:"9705550133"})).code,409);
+  assert.equal((await call("register",{...second,playerId:randomUUID(),phone:"+1 (970) 555-0100"})).code,409);
+  assert.equal((await call("register",{...users[15],playerId:randomUUID()})).code,409);
+  const waiting={...users[0],playerId:randomUUID(),phone:"9705550199"};
+  assert.equal((await call("register",waiting)).status,"waitlist");
+  assert.equal((await call("register",{...waiting,sessionId:secondId})).code,409);
+  assert.equal((await call("list",waiting)).sessions[1].otherHourBooked,true);
+  assert.ok((await call("cancel",waiting)).ok);
+  assert.equal((await call("register",{...waiting,sessionId:secondId})).status,"confirmed");
+  assert.equal((await call("list",waiting)).sessions[0].otherHourBooked,true);
+});
+
+test("split preview counts duplicate phones once and simultaneous signups get one hour",async t=>{
+  const {call,split,users,records}=await fixture(t,15);
+  records.get("registrations/"+split.sessionId+"/"+users[14].playerId).phone=users[0].phone;
+  const {version,duplicates,groups}=await call("adminSplitPreview",split);
+  assert.equal(duplicates,1);
+  assert.deepEqual(groups.map(g=>g.players.length),[14,0]);
+  const {secondId}=await call("adminSplitGame",{...split,version});
+  const user={...users[0],playerId:randomUUID(),phone:"9705550198"};
+  const results=await Promise.all([call("register",user),call("register",{...user,sessionId:secondId})]);
+  assert.deepEqual(results.map(r=>r.code).sort(),[200,409]);
+  assert.equal((await call("list",user)).sessions.filter(s=>s.myStatus).length,1);
 });

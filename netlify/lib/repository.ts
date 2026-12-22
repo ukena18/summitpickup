@@ -17,6 +17,10 @@ export function repository(store = getStore({ name: "summit-soccer-data", consis
   return {
     async claimSplit(key: string, expected: unknown, locked: unknown) {
       const current = await store.getWithMetadata(key, { type: "json", consistency: "strong" });
+      if (!current && expected == null) {
+        const result = await store.setJSON(key, locked, { onlyIfNew: true });
+        return result.modified;
+      }
       if (!current || JSON.stringify(current.data) !== JSON.stringify(expected)) return false;
       const result = await store.setJSON(key, locked, { onlyIfMatch: current.etag });
       return result.modified;

@@ -28,7 +28,7 @@ const gameSplit=(()=>{
       if(request!==version||!dialog.open)return;
       $('splitVenue').textContent=data.date+' · '+data.location;
       $('splitGroups').innerHTML=data.groups.map(g=>section(g,data.capacity)).join('');
-      status.textContent='';
+      status.textContent=data.duplicates?tr('Duplicate signups excluded. Only the first signup per phone number counts.')+' ('+data.duplicates+')':'';
       plan={sessionId,version:data.version};
       preview.classList.remove('hide');
     }catch(e){if(request===version)status.textContent=e.message}

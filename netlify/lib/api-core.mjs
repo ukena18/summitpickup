@@ -2,7 +2,7 @@ import { randomUUID, createHash, timingSafeEqual } from "node:crypto";
 import { supportRequest } from "./support.mjs";
 import { venueRequest } from "./venues.mjs";
 import { contributions } from "./contributions.mjs";
-import { recoverSplits, splitGame } from "./split.mjs";
+import { recoverSplits, splitGame, paired, registerHour } from "./split.mjs";
 import { publicName, reviewKeys, reviewMatches, reviewRequest } from "./reviews.mjs";
 
 // Bump with the signup notice in public/index.html when terms change.
@@ -238,7 +238,7 @@ export function createAPI({ read, save, all, claimSplit, backupService, now = ()
             }
           }
           const endsAt = gameEndTimestamp(s);
-          const {secondHourId,...details}=s;
+          const {secondHourId,firstHourId,...details}=s;
           output.push({
             ...details, archived: isArchived(s, instant),
             startsAt: mountainTimestamp(s.date,s.start), endsAt,
@@ -256,8 +256,13 @@ export function createAPI({ read, save, all, claimSplit, backupService, now = ()
         const byId=new Map(output.map(g=>[g.id,g]));
         for(const pair of sessions){
           const second=byId.get(pair.secondHourId);
-          if(second && second.date===pair.date && second.start===pair.end && second.location===pair.location){
-            byId.get(pair.id).secondHourId=second.id;
+          if(paired(pair,second)){
+            const first=byId.get(pair.id);
+            first.secondHourId=second.id;
+            if(first.status==='open' && second.status==='open'){
+              if(first.myStatus && !second.myStatus)second.otherHourBooked=true;
+              if(second.myStatus && !first.myStatus)first.otherHourBooked=true;
+            }
           }
         }
         // Derive reminders from current rosters so they disappear when a spot fills.
@@ -501,24 +506,26 @@ export function createAPI({ read, save, all, claimSplit, backupService, now = ()
             { error: "This registration belongs to another device." },
             403,
           );
-        const regs = await roster(id);
-        const filled = regs.filter(r => r.status === "confirmed").length;
-        const status = filled < s.capacity ? "confirmed" : "waitlist";
-        const substitute = status === "confirmed" && filled >= s.capacity-(s.subSpots || 0);
-        const r = {
-          sessionId: id,
-          playerId,
-          name,
-          phone,
-          secretHash: hash(playerSecret),
-          substitute,
-          status,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        };
-        await save(key, r);
-        await recordEvent("registered", name, { sessionId: id, playerId, status, policyVersion });
-        return json({ ok: true, status, substitute });
+        return await registerHour(s,{phone,playerId},async (current)=>{
+          const regs = current ?? await roster(id);
+          const filled = regs.filter(r => r.status === "confirmed").length;
+          const status = filled < s.capacity ? "confirmed" : "waitlist";
+          const substitute = status === "confirmed" && filled >= s.capacity-(s.subSpots || 0);
+          const r = {
+            sessionId: id,
+            playerId,
+            name,
+            phone,
+            secretHash: hash(playerSecret),
+            substitute,
+            status,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          };
+          await save(key, r);
+          await recordEvent("registered", name, { sessionId: id, playerId, status, policyVersion });
+          return json({ ok: true, status, substitute });
+        },{read,roster,claimSplit,json});
       }
       if (action === "cancel") {
         const id = clean(body.sessionId),

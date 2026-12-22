@@ -1,9 +1,44 @@
 import {randomUUID} from "node:crypto";
-import {publicName} from "./reviews.mjs";
+import {publicName,numberFor} from "./reviews.mjs";
 
 const teamCapacity=14;
 function firstHour(game,mid,secondId){
   return {...game,end:mid,capacity:teamCapacity,subSpots:0,secondHourId:secondId};
+}
+
+export function paired(first,second){
+  return !!first && !!second && first.secondHourId===second.id && first.date===second.date &&
+    first.end===second.start && first.location===second.location;
+}
+
+// Both hours share a short registration lock. Conditional writes also protect
+// signups arriving at different function instances at the same time.
+export async function registerHour(game,user,register,{read,roster,claimSplit,json}){
+  const first=game.secondHourId ? game : await findFirst(game,read);
+  const second=game.secondHourId ? await read("sessions/"+game.secondHourId,null) : game;
+  if(!paired(first,second) || first.status!=="open" || second.status!=="open")return register();
+  if(first.splitLock || second.splitLock)return json({error:stale},409);
+  const key="hourLocks/"+first.id;
+  const ticket={id:randomUUID(),until:Date.now()+60000};
+  if(claimSplit){
+    const previous=await read(key,undefined);
+    if(previous?.until>Date.now() || !await claimSplit(key,previous,ticket))
+      return json({error:"Another signup is in progress. Please try again."},409);
+  }
+  try{
+    const [one,two]=await Promise.all([roster(first.id),roster(second.id)]);
+    if([...one,...two].some(r=>r.playerId===user.playerId || numberFor(r)===numberFor(user)))
+      return json({error:"One hour per player. Cancel your current signup before switching hours."},409);
+    return await register(game.id===first.id?one:two);
+  }finally{
+    if(claimSplit)await claimSplit(key,ticket,{until:0});
+  }
+}
+
+async function findFirst(game,read){
+  // Earlier splits stored the reverse link only in the recovery snapshot.
+  const id=game.firstHourId || (await read("splitHistory/"+game.id,null))?.game?.id;
+  return id ? read("sessions/"+id,null) : null;
 }
 
 const minutes=time=>Number(time.slice(0,2))*60+Number(time.slice(3));
@@ -57,15 +92,20 @@ export async function splitGame(body,{read,save,roster,hash,json,now,mountainTim
   const original=await roster(id);
   const version=hash(JSON.stringify(["7v7",game,original]));
   const ordered=[...original.filter(r=>r.status==="confirmed"),...original.filter(r=>r.status==="waitlist")];
-  const groups=[[],[]];
-  ordered.forEach((r,i)=>{
+  const groups=[[],[]],phones=new Set(),duplicates=[];
+  let i=0;
+  for(const r of ordered){
+    const phone=numberFor(r);
+    if(phone && phones.has(phone)){duplicates.push(r);continue}
+    if(phone)phones.add(phone);
     // Overflow from the original two-hour booking gets first-hour priority.
     const waiting=i>=2*teamCapacity;
     const hour=i<teamCapacity || waiting ? 0 : 1;
     groups[hour].push({r,role:waiting?"waitlist":"confirmed"});
-  });
+    i++;
+  }
   if(body.action==="adminSplitPreview"){
-    return json({version,date:game.date,location:game.location,capacity:teamCapacity,
+    return json({version,duplicates:duplicates.length,date:game.date,location:game.location,capacity:teamCapacity,
       groups:groups.map((group,i)=>({start:i?mid:game.start,end:i?game.end:mid,
         players:group.map(({r,role})=>({name:publicName(r.name),role,fromWaitlist:r.status==="waitlist"}))}))});
   }
@@ -77,10 +117,10 @@ export async function splitGame(body,{read,save,roster,hash,json,now,mountainTim
   }else await save(key,locked);
 
   const at=new Date(now()).toISOString();
-  const second={...game,start:mid,id:secondId,createdAt:at,capacity:teamCapacity,subSpots:0};
+  const second={...game,firstHourId:id,start:mid,id:secondId,createdAt:at,capacity:teamCapacity,subSpots:0};
   delete second.secondHourId;
   const first=firstHour(game,mid,secondId);
-  const writes=[];
+  const writes=duplicates.map(r=>({...r,status:"duplicate",updatedAt:at}));
   for(const [index,group] of groups.entries()){
     for(const {r,role} of group){
       const status=role;
