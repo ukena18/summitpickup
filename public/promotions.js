@@ -7,12 +7,13 @@ function seatCount(game) {
   return Math.min(regular,game.confirmedCount)+'/'+regular+' '+tr('regular')+' · '+
     Math.max(0,game.confirmedCount-regular)+'/'+game.subSpots+' '+tr('subs');
 }
-function moveLabel(from,substitute) {
+function moveLabel(from,substitute,status) {
+  if(from==='Game split')return tr(from)+' · '+tr(status==='waitlist'?'waitlist':substitute?'substitute':'confirmed');
   return tr(from)+' → '+tr(substitute?'substitute':'confirmed');
 }
 function renderMyMoves(games){
   const text=games.filter(g=>g.myMove && g.status==='open' && !g.ended)
-    .map(g=>tr('Your spot changed')+' · '+moveLabel(g.myMove,g.mySubstitute)+' · '+g.date+' · '+formatGameTime(g.start)+' · '+g.location).join('\n');
+    .map(g=>tr('Your spot changed')+' · '+moveLabel(g.myMove,g.mySubstitute,g.myStatus)+' · '+g.date+' · '+formatGameTime(g.start)+' · '+g.location).join('\n');
   if($('myMoves').textContent!==text)$('myMoves').textContent=text;
 }
 const callQueue=(()=>{
@@ -27,10 +28,42 @@ const callQueue=(()=>{
     box.classList.remove('hide');
     list.textContent=tr('Could not check roster changes. Retrying…');
   }
+  function addPhone(actions,p){
+    if(/^\+[1-9]\d{7,14}$/.test(p.phone)){
+      const phone=document.createElement('a');
+      phone.href='tel:'+p.phone;
+      phone.textContent=tr('Call')+' '+p.phone;
+      actions.append(phone);
+    }else actions.textContent=tr('No phone on file');
+  }
+  function vacancyCard(first,second,players){
+    const card=document.createElement('section');
+    card.className='vacancy-card';
+    const heading=document.createElement('strong');
+    heading.textContent=tr('First hour')+' · '+first.date+' · '+formatGameTime(first.start)+' · '+first.location+' · '+first.confirmedCount+'/'+first.capacity+' '+tr('players');
+    const note=document.createElement('p');
+    note.textContent=tr('Waitlist empty. Ask a second-hour player to play earlier.');
+    const contacts=document.createElement('details');
+    const summary=document.createElement('summary');
+    summary.textContent=tr('Contact second-hour players')+' · '+formatGameTime(second.start);
+    contacts.append(summary);
+    for(const p of players){
+      if(p.status!=='confirmed'||!first.vacancy.candidates.includes(p.playerId))continue;
+      const row=document.createElement('div'),name=document.createElement('strong'),actions=document.createElement('div');
+      row.className='call-row';
+      name.textContent=p.displayName;
+      addPhone(actions,p);
+      row.append(name,actions);
+      contacts.append(row);
+    }
+    card.append(heading,note,contacts);
+    return card;
+  }
   async function refresh(games){
     const pending=games.filter(g=>g.pending?.length);
-    if(!pending.length){clear();return}
-    const key=JSON.stringify([siteLanguage.locale,pending]);
+    const vacancies=games.filter(g=>g.vacancy);
+    if(!pending.length && !vacancies.length){clear();return}
+    const key=JSON.stringify([siteLanguage.locale,pending,vacancies]);
     if(last===key)return;
     last=key;
     const token=++version;
@@ -38,8 +71,19 @@ const callQueue=(()=>{
     list.textContent=tr('Loading…');
     try{
       const rows=document.createDocumentFragment();
+      const rosters=new Map();
+      async function getRoster(sessionId){
+        if(!rosters.has(sessionId))rosters.set(sessionId,await api({action:'adminRoster',adminSecret:organizerSecret,sessionId}));
+        return rosters.get(sessionId);
+      }
+      for(const first of vacancies){
+        const second=games.find(g=>g.id===first.vacancy.secondId);
+        const result=await getRoster(second.id);
+        if(token!==version || !organizerSecret)return;
+        rows.append(vacancyCard(first,second,result.players));
+      }
       for(const game of pending){
-        const result=await api({action:'adminRoster',adminSecret:organizerSecret,sessionId:game.id});
+        const result=await getRoster(game.id);
         if(token!==version || !organizerSecret)return;
         for(const p of result.players){
           if(!p.promotion || !game.pending.includes(p.promotion.id))continue;
@@ -47,19 +91,14 @@ const callQueue=(()=>{
           row.className='call-row';
           const info=document.createElement('div');
           const name=document.createElement('strong');
-          name.textContent=p.displayName+' · '+moveLabel(p.promotion.from,p.substitute);
+          name.textContent=p.displayName+' · '+moveLabel(p.promotion.from,p.substitute,p.status);
           const details=document.createElement('div');
           details.className='small muted';
           details.textContent=game.date+' · '+formatGameTime(game.start)+' MT · '+game.location;
           info.append(name,details);
           const actions=document.createElement('div');
           actions.className='admin-actions';
-          if(/^\+[1-9]\d{7,14}$/.test(p.phone)){
-            const phone=document.createElement('a');
-            phone.href='tel:'+p.phone;
-            phone.textContent=tr('Call')+' '+p.phone;
-            actions.append(phone);
-          }else actions.textContent=tr('No phone on file');
+          addPhone(actions,p);
           const done=document.createElement('button');
           done.className='secondary';
           done.textContent=tr('Mark contacted');

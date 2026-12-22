@@ -1,6 +1,17 @@
 // English source text maps to Spanish and German. Never translate player input.
 const siteLanguage = (() => {
   const translations = {
+    "Split game": ["Dividir partido","Spiel aufteilen"],
+    "Game split": ["Partido dividido","Spiel aufgeteilt"],
+    "7v7, no substitutes. The first 14 play the first hour and the next 14 play the second. Confirmed players go first, then the waitlist in signup order. Anyone left joins the first hour’s waitlist.": ["7 contra 7, sin suplentes. Los primeros 14 juegan la primera hora y los siguientes 14 la segunda. Primero van los confirmados y después la lista de espera por orden de inscripción. Los demás quedan en espera para la primera hora.","7 gegen 7 ohne Ersatzspieler. Die ersten 14 spielen in der ersten Stunde, die nächsten 14 in der zweiten. Zuerst kommen bestätigte Spieler, dann die Warteliste in Anmeldereihenfolge. Alle übrigen kommen auf die Warteliste der ersten Stunde."],
+    "First hour": ["Primera hora","Erste Stunde"],
+    "Waitlist empty. Ask a second-hour player to play earlier.": ["No hay nadie en espera. Pregunta si alguien de la segunda hora puede jugar antes.","Die Warteliste ist leer. Frag, ob jemand aus der zweiten Stunde früher spielen kann."],
+    "Contact second-hour players": ["Contactar a jugadores de la segunda hora","Spieler der zweiten Stunde kontaktieren"],
+    "Both hours will open for signups. Contact players about their new times using the dashboard reminders. No texts are sent automatically.": ["Se abrirán las inscripciones para ambas horas. Usa los recordatorios del panel para avisar a los jugadores de su nuevo horario. No se envían mensajes automáticos.","Beide Stunden werden zur Anmeldung freigegeben. Nutze die Erinnerungen im Dashboard, um die neuen Zeiten mitzuteilen. Es werden keine automatischen SMS versendet."],
+    "This split cannot be undone. Saved calendar events and ride offers need updating.": ["Esta división es irreversible. Hay que actualizar los eventos del calendario y las ofertas de transporte.","Die Aufteilung kann nicht rückgängig gemacht werden. Kalendereinträge und Mitfahrangebote müssen aktualisiert werden."],
+    "Create two one-hour games": ["Crear dos partidos de una hora","Zwei Spiele à eine Stunde erstellen"],
+    "Game split. Check both rosters and contact players.": ["Partido dividido. Revisa las dos listas y avisa a los jugadores.","Spiel aufgeteilt. Prüfe beide Listen und informiere die Spieler."],
+    "Choose an upcoming two-hour game that is open for signups.": ["Elige un próximo partido de dos horas con inscripciones abiertas.","Wähle ein bevorstehendes zweistündiges Spiel mit offener Anmeldung."],
     "Player reviews": ["Opiniones de jugadores","Spielerbewertungen"],
     "Reviews": ["Opiniones","Bewertungen"],
     "Leave a review": ["Deja tu opinión","Bewertung schreiben"],

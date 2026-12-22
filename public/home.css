@@ -333,6 +333,10 @@ html:not(:lang(en)) :is(h1,h2,h3,button,.pill,.impact-stats dt,.home-primary,.ho
   .admin-card .admin-actions{flex-wrap:wrap}
 }
 
+.vacancy-card{padding:16px;margin:12px 0;border:1px solid #926348;border-radius:12px;background:#241e1b;overflow-wrap:anywhere}
+.vacancy-card>strong,.vacancy-card summary{color:#ffc599}
+.vacancy-card p{margin:8px 0}
+.vacancy-card summary{cursor:pointer;padding:10px 0;font-weight:700}
 #callQueue,#myMoves:not(:empty){border:1px solid #99623e;background:#30251f}
 #myMoves:not(:empty){padding:14px 18px;border-radius:14px;margin-bottom:14px;white-space:pre-line;font-weight:700;color:#ffd6b7}
 #callsTitle{margin:0 0 6px;color:#ffbc8c}
@@ -432,6 +436,19 @@ body:has(#adminDrawer[open]){overflow:hidden}
   .gift-entry{align-items:flex-start;flex-direction:column}
 }
 
+#splitDialog{width:min(740px,calc(100% - 24px));max-height:90dvh;overscroll-behavior:contain}
+#splitTitle{margin:0 40px 0 0}
+#splitStatus:empty{display:none}
+#splitDialog p{line-height:1.5;overflow-wrap:anywhere}
+#splitGroups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#splitGroups section{background:#1d1918;border:1px solid #604c40;border-radius:14px;padding:15px}
+#splitGroups h3{color:#ffb47d;margin:0;font-size:17px}
+#splitGroups p{font-size:14px;color:#ead5c7;margin:5px 0}
+#splitGroups ol{padding:0;margin:0}
+#splitGroups li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #4e4039;padding:8px 0;font-size:14px;overflow-wrap:anywhere}
+#splitGroups li span{font-size:12px;text-align:right;color:#e3bd9d}
+.admin-actions .split-action{color:#ffc399;border:1px solid #77563e;background:#392c23}
+@media(max-width:620px){#splitGroups{grid-template-columns:1fr}#splitDialog{padding:16px}#splitDialog button{min-height:44px}}
 /* Community reviews */
 .reviews{grid-column:1/-1;min-width:0;padding:22px 0 12px;margin-top:10px;border-top:1px solid #51453c}
 .review-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}

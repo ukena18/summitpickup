@@ -2,6 +2,7 @@ import { randomUUID, createHash, timingSafeEqual } from "node:crypto";
 import { supportRequest } from "./support.mjs";
 import { venueRequest } from "./venues.mjs";
 import { contributions } from "./contributions.mjs";
+import { recoverSplits, splitGame } from "./split.mjs";
 import { publicName, reviewKeys, reviewMatches, reviewRequest } from "./reviews.mjs";
 
 // Bump with the signup notice in public/index.html when terms change.
@@ -87,7 +88,7 @@ function impactReport() {
   };
 }
 
-export function createAPI({ read, save, all, backupService, now = () => Date.now() }) {
+export function createAPI({ read, save, all, claimSplit, backupService, now = () => Date.now() }) {
   const recordEvent = async (action, who, detail) =>
     save("audit/" + Date.now() + "-" + randomUUID(), {
       action,
@@ -132,6 +133,13 @@ export function createAPI({ read, save, all, backupService, now = () => Date.now
       if (method === "OPTIONS") return json({ ok: true });
       const body = method === "POST" ? JSON.parse(event.body || "{}") : {};
       const action = method === "GET" ? "list" : body.action;
+      if (action==="adminSplitPreview" || action==="adminSplitGame") {
+        if (!adminOK(body)) return json({error:"Incorrect admin password."},403);
+        return await splitGame(body,{read,save,roster,hash,json,now,mountainTimestamp,recordEvent,claimSplit});
+      }
+      if (["update","delete","adminEditPlayer","adminRemovePlayer","adminAttendance","register","cancel","setRide"].includes(action)
+          && (await read(sessionKey(clean(body.sessionId)),null))?.splitLock)
+        return json({error:"The roster has changed. Refresh and try again."},409);
       if (["adminReviews","adminReviewStatus","publicReviews","reviewGames","submitReview"].includes(action))
         return await reviewRequest(body,{admin:adminOK(body),json,all,read,save,hash,eq,now,gameEndTimestamp});
       if (action==="adminContributionSave" || action==="adminContributions") {
@@ -193,14 +201,18 @@ export function createAPI({ read, save, all, backupService, now = () => Date.now
         const impact = admin ? impactReport() : null;
         const misses = new Map();
         const instant = now();
-        const sessions = (await all("sessions/"))
-          .filter(s => s.status !== "deleted" && (admin || !isArchived(s, instant)))
+        let schedule=await all("sessions/");
+        if(admin && await recoverSplits(schedule,{claimSplit,now,read,save}))schedule=await all("sessions/");
+        const sessions = schedule
+          .filter(s => !s.splitLock && s.status !== "deleted" && (admin || !isArchived(s, instant)))
           .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
         const output = [];
         const reviewPlayers = [];
+        const upcomingRosters = new Map();
         for (const s of sessions) {
           const regs = await roster(s.id);
           if (body.playerId && body.playerSecret) reviewPlayers.push(...regs);
+          if(admin && s.status==="open" && gameEndTimestamp(s)>instant)upcomingRosters.set(s.id,regs);
           const mine = regs.find(r =>
             r.playerId === body.playerId && eq(r.secretHash, hash(body.playerSecret || "")));
           const confirmed = regs.filter(r => r.status === "confirmed");
@@ -218,17 +230,20 @@ export function createAPI({ read, save, all, backupService, now = () => Date.now
           const waitlist = regs.filter(r => r.status === "waitlist");
           const pending = [];
           if (admin && s.status === "open" && gameEndTimestamp(s)>instant) {
-            for (const r of confirmed) {
-              if (r.promotion && !await read("contacted/"+r.promotion.id,null))
-                pending.push(r.promotion.id);
+            const changes=regs.filter(r=>r.promotion);
+            for(let i=0;i<changes.length;i+=12){
+              const ids=changes.slice(i,i+12).map(r=>r.promotion.id);
+              const contacted=await Promise.all(ids.map(id=>read("contacted/"+id,null)));
+              pending.push(...ids.filter((_,index)=>!contacted[index]));
             }
           }
           const endsAt = gameEndTimestamp(s);
+          const {secondHourId,...details}=s;
           output.push({
-            ...s, archived: isArchived(s, instant),
+            ...details, archived: isArchived(s, instant),
             startsAt: mountainTimestamp(s.date,s.start), endsAt,
             myStatus: mine?.status || null,
-            ...(mine?.status === "confirmed" ? {mySubstitute:!!mine.substitute, myMove:mine.promotion?.from} : {}),
+            ...(mine ? {mySubstitute:!!mine.substitute, myMove:mine.promotion?.from} : {}),
             ended: endsAt <= instant,
             confirmed: confirmed.map(r => ({ name: publicName(r.name), ...(r.substitute ? {substitute:true} : {}) })),
             waitlist: waitlist.map(r => ({ name: publicName(r.name) })),
@@ -236,6 +251,22 @@ export function createAPI({ read, save, all, backupService, now = () => Date.now
             waitlistCount: waitlist.length,
             ...(admin ? { pending, attendedCount: confirmed.filter(r => r.attended === true).length } : {}),
           });
+        }
+        // Derive reminders from current rosters so they disappear when a spot fills.
+        if(admin){
+          const byId=new Map(output.map(g=>[g.id,g]));
+          for(const pair of sessions){
+            if(!pair.secondHourId)continue;
+            const first=byId.get(pair.id), second=byId.get(pair.secondHourId);
+            if(!upcomingRosters.has(pair.id) || !upcomingRosters.has(pair.secondHourId) ||
+              first.waitlistCount || first.confirmedCount>=first.capacity ||
+              first.endsAt!==second.startsAt || first.location!==second.location)continue;
+            const occupied=upcomingRosters.get(pair.id);
+            const candidates=upcomingRosters.get(second.id).filter(r=>r.status==="confirmed" &&
+              !occupied.some(p=>p.playerId===r.playerId || (p.phone && p.phone===r.phone)));
+            if(candidates.length)first.vacancy={secondId:second.id,spots:first.capacity-first.confirmedCount,
+              candidates:candidates.map(r=>r.playerId)};
+          }
         }
         const matches=reviewMatches(sessions,reviewPlayers,body,{hash,eq,gameEndTimestamp},instant);
         for(const game of output){
@@ -361,7 +392,7 @@ export function createAPI({ read, save, all, backupService, now = () => Date.now
         if (!adminOK(body)) return json({error:"Incorrect admin password."},403);
         const id=clean(body.sessionId);
         const session=await read(sessionKey(id),null);
-        const r=(await roster(id)).find(r=>r.status==="confirmed" && r.promotion && r.promotion.id===body.promotionId);
+        const r=(await roster(id)).find(r=>r.promotion && r.promotion.id===body.promotionId);
         if (!r || session?.status!=="open" || gameEndTimestamp(session)<=now())
           return json({error:"The roster has changed. Refresh and try again."},409);
         // Keep acknowledgments separate so a phone call cannot overwrite a cancellation.
