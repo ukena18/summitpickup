@@ -338,7 +338,34 @@ html:not(:lang(en)) :is(h1,h2,h3,button,.pill,.impact-stats dt,.home-primary,.ho
 .vacancy-card p{margin:8px 0}
 .vacancy-card summary{cursor:pointer;padding:10px 0;font-weight:700}
 #callQueue,#myMoves:not(:empty){border:1px solid #99623e;background:#30251f}
-#myMoves:not(:empty){padding:14px 18px;border-radius:14px;margin-bottom:14px;white-space:pre-line;font-weight:700;color:#ffd6b7}
+#myMoves:empty{display:none}
+#myMoves:not(:empty){grid-column:1/-1;min-width:0;padding:9px 14px;border-radius:11px;font-weight:650;color:#ffd6b7;font-size:14px}
+#myMoves:not(:empty){border-left:3px solid #ffb47d}
+.next-banner .kickoff{display:inline-block;margin:0 2px;padding:4px 9px;border-radius:7px;color:#ffcb9f;background:#453327;font-weight:700;font-size:14px}
+.split-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.split-head .venue-chip{max-width:100%;overflow-wrap:anywhere}
+.split-label{display:inline-block;background:#493428;border:1px solid #72533e;color:#ffbf8e;border-radius:20px;font-weight:700;font-size:13px;padding:5px 11px}
+.split-hours{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;border-top:1px solid #55483f;margin-top:15px}
+.split-hour{position:relative;min-width:0;padding-top:16px;container-type:inline-size}
+.split-hour+.split-hour:before{content:"";position:absolute;left:-16px;top:16px;bottom:0;border-left:1px solid #55483f}
+.split-hour .roster-players{grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr))}
+.split-hour .day-tools{margin:0;flex:0 0 auto}
+.split-hour .forecast{margin:0}
+.split-hour .row{gap:8px}
+.split-hour .row h3{margin:0 auto 0 0}
+.split-hour .game-title{font-size:clamp(17px,4.5cqi,21px)}
+.split-hour .forecast{max-width:none}
+@container(max-width:740px){
+  .split-hours{grid-template-columns:1fr;gap:18px}
+  .split-hour+.split-hour{border-top:1px solid #55483f}
+  .split-hour+.split-hour:before{display:none}
+}
+@container(max-width:410px){
+  .split-hour .row h3{width:100%}
+  .split-hour .row .day-tools{margin-left:auto}
+  .split-hour .forecast{display:inline-flex;gap:5px;min-height:34px}
+}
+@media(max-width:480px){#myMoves:not(:empty){font-size:13px;padding:9px 10px}}
 #callsTitle{margin:0 0 6px;color:#ffbc8c}
 .call-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px 0;border-top:1px solid #624633;overflow-wrap:anywhere}
 .call-row:last-child{padding-bottom:0}

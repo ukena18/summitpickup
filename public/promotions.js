@@ -12,8 +12,13 @@ function moveLabel(from,substitute,status) {
   return tr(from)+' → '+tr(substitute?'substitute':'confirmed');
 }
 function renderMyMoves(games){
-  const text=games.filter(g=>g.myMove && g.status==='open' && !g.ended)
-    .map(g=>tr('Your spot changed')+' · '+moveLabel(g.myMove,g.mySubstitute,g.myStatus)+' · '+g.date+' · '+formatGameTime(g.start)+' · '+g.location).join('\n');
+  const moves=games.filter(g=>g.myMove && g.status==='open' && !g.ended)
+    .map(g=>{
+      const day=new Date(g.date+'T12:00:00').toLocaleDateString(siteLanguage.locale,{month:'short',day:'numeric'});
+      const role=g.mySubstitute?'substitute':g.myStatus;
+      return day+' · '+formatGameTime(g.start)+' · '+tr(role);
+    }).join('   /   ');
+  const text=moves?tr('Your RSVP:')+' '+moves:'';
   if($('myMoves').textContent!==text)$('myMoves').textContent=text;
 }
 const callQueue=(()=>{

@@ -65,6 +65,8 @@ test("7v7 fills hour one before hour two, then asks the admin only after the wai
     assert.ok((await call("adminContacted",{sessionId:s.id,promotionId:players[4].promotion.id})).ok);
   }
   const mine=await call("list",users[14]);
+  assert.equal(mine.sessions[0].secondHourId,secondId);
+  assert.equal(mine.sessions[1].secondHourId,undefined);
   assert.deepEqual(mine.sessions.map(s=>s.myStatus),[null,"confirmed"]);
   const extra={...users[0],playerId:randomUUID(),phone:"9705550199"};
   assert.equal((await call("register",extra)).status,"waitlist");

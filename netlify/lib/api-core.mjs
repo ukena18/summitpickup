@@ -252,9 +252,16 @@ export function createAPI({ read, save, all, claimSplit, backupService, now = ()
             ...(admin ? { pending, attendedCount: confirmed.filter(r => r.attended === true).length } : {}),
           });
         }
+        // Public cards only need a link between the two visible sessions.
+        const byId=new Map(output.map(g=>[g.id,g]));
+        for(const pair of sessions){
+          const second=byId.get(pair.secondHourId);
+          if(second && second.date===pair.date && second.start===pair.end && second.location===pair.location){
+            byId.get(pair.id).secondHourId=second.id;
+          }
+        }
         // Derive reminders from current rosters so they disappear when a spot fills.
         if(admin){
-          const byId=new Map(output.map(g=>[g.id,g]));
           for(const pair of sessions){
             if(!pair.secondHourId)continue;
             const first=byId.get(pair.id), second=byId.get(pair.secondHourId);

@@ -22,12 +22,15 @@ const gameDay = (() => {
   function button(action,label,id=''){
     return `<button type="button" class="secondary" data-day="${action}" data-game="${escapeHTML(id)}">${tr(label)}</button>`;
   }
+  function entrance(s){
+    return school(s) ? `<button type="button" class="entrance-link" aria-label="${tr('Door 28 · Map & photos')}" aria-haspopup="dialog" onclick="$('entranceGuide').showModal()"><img loading="lazy" src="/venues/high-school/entrance.jpg" width="64" height="48" alt=""><span>${tr('Door 28 · Map & photos')}</span></button>` : '';
+  }
+  function forecastLink(s){
+    return !s.ended && s.status==='open' ? `<a class="forecast" data-hour="${s.date}T${s.start.slice(0,2)}:00" href="https://forecast.weather.gov/MapClick.php?lat=39.57&amp;lon=-106.1" target="_blank" rel="noopener noreferrer">${tr('Forecast')} ↗</a>` : '';
+  }
   function tools(s) {
-    if (!school(s) && (s.ended || s.status !== "open")) return alertBox(s);
-    return alertBox(s)+`<div class="day-tools">
-      ${school(s) ? `<button type="button" class="entrance-link" aria-label="${tr('Door 28 · Map & photos')}" aria-haspopup="dialog" onclick="$('entranceGuide').showModal()"><img loading="lazy" src="/venues/high-school/entrance.jpg" width="64" height="48" alt=""><span>${tr('Door 28 · Map & photos')}</span></button>` : ''}
-      ${!s.ended && s.status==='open' ? `<a class="forecast" data-hour="${s.date}T${s.start.slice(0,2)}:00" href="https://forecast.weather.gov/MapClick.php?lat=39.57&amp;lon=-106.1" target="_blank" rel="noopener noreferrer">${tr('Forecast')} ↗</a>` : ''}
-    </div>`;
+    const links=entrance(s)+forecastLink(s);
+    return alertBox(s)+(links?'<div class="day-tools">'+links+'</div>':'');
   }
   function gear(field) {
     const shoe = {'Indoor turf':'For indoor turf, bring clean turf shoes. Check with the organizer before wearing cleats.',
@@ -158,5 +161,5 @@ const gameDay = (() => {
     weather();
   }
   document.addEventListener('pagechange',e=>{if(e.detail==='games')weather()});
-  return {tools, refresh, school, alertBox};
+  return {tools, refresh, school, alertBox, entrance, forecastLink};
 })();
