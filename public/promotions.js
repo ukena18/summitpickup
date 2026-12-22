@@ -12,16 +12,45 @@ function moveLabel(from,substitute,status) {
   return tr(from)+' → '+tr(substitute?'substitute':'confirmed');
 }
 function renderMyMoves(games){
-  const text=games.filter(g=>g.myStatus && g.myMove && g.status==='open' && !g.ended)
-    .map(g=>{
+  const box=$('myMoves');
+  const moves=games.filter(g=>g.myStatus && g.myMove && g.status==='open' && !g.ended);
+  const key=JSON.stringify([siteLanguage.locale,moves.map(g=>[g.id,g.date,g.start,g.end,g.myMove,g.myStatus,g.mySubstitute,g.myHourId,g.myHourSeen])]);
+  if(box.dataset.moves===key)return;
+  box.dataset.moves=key;
+  box.replaceChildren();
+  for(const g of moves){
+      const row=document.createElement('div');
+      row.className='move-notice';
       const day=new Date(g.date+'T12:00:00').toLocaleDateString(siteLanguage.locale,{month:'short',day:'numeric'});
       const role=g.mySubstitute?'substitute':g.myStatus;
       if(g.myMove==='Hour changed' && g.myStatus==='confirmed'){
-        return tr('Your game time changed')+' · '+day+' · '+formatGameTime(g.start)+' – '+formatGameTime(g.end)+' MT';
+        row.textContent=tr('Your game time changed')+' · '+day+' · '+formatGameTime(g.start)+' – '+formatGameTime(g.end)+' MT';
+        if(g.myHourSeen){
+          const seen=document.createElement('strong');
+          seen.className='hour-seen';
+          seen.textContent='✓ '+tr('New time confirmed');
+          row.append(seen);
+        }else if(g.myHourId){
+          const button=document.createElement('button');
+          button.type='button';
+          button.textContent=tr('I saw my new time');
+          button.onclick=async()=>{
+            button.disabled=true;
+            try{
+              await api({action:'confirmHour',sessionId:g.id,promotionId:g.myHourId,playerId:identity.id,playerSecret:identity.secret});
+              await load(true);
+            }catch(err){
+              message(err.message);
+              if(err.status===409)await load(true);
+            }finally{button.disabled=false}
+          };
+          row.append(button);
+        }
+      }else{
+        row.textContent=tr('Your RSVP:')+' '+day+' · '+formatGameTime(g.start)+' · '+tr(role);
       }
-      return tr('Your RSVP:')+' '+day+' · '+formatGameTime(g.start)+' · '+tr(role);
-    }).join('   /   ');
-  if($('myMoves').textContent!==text)$('myMoves').textContent=text;
+      box.append(row);
+  }
 }
 const callQueue=(()=>{
   const box=document.getElementById('callQueue'),list=document.getElementById('calls');
@@ -69,8 +98,9 @@ const callQueue=(()=>{
   async function refresh(games){
     const pending=games.filter(g=>g.pending?.length);
     const vacancies=games.filter(g=>g.vacancy);
-    if(!pending.length && !vacancies.length){clear();return}
-    const key=JSON.stringify([siteLanguage.locale,pending,vacancies]);
+    const replies=games.filter(g=>g.hourReplies?.length);
+    if(!pending.length && !vacancies.length && !replies.length){clear();return}
+    const key=JSON.stringify([siteLanguage.locale,pending,vacancies,replies]);
     if(last===key)return;
     last=key;
     const token=++version;
@@ -98,7 +128,7 @@ const callQueue=(()=>{
           row.className='call-row';
           const info=document.createElement('div');
           const name=document.createElement('strong');
-          name.textContent=p.displayName+' · '+moveLabel(p.promotion.from,p.substitute,p.status);
+          name.textContent=p.displayName+' · '+(p.promotion.from==='Hour changed'?tr('New time · Needs contact'):moveLabel(p.promotion.from,p.substitute,p.status));
           const details=document.createElement('div');
           details.className='small muted';
           details.textContent=game.date+' · '+formatGameTime(game.start)+' MT · '+game.location;
@@ -114,14 +144,26 @@ const callQueue=(()=>{
             try{
               await api({action:'adminContacted',adminSecret:organizerSecret,sessionId:game.id,promotionId:p.promotion.id});
               if(token!==version)return;
-              row.remove();
-              if(!list.childElementCount)clear();
+              last='';
               await load(true);
             }catch(err){
               if(token===version){done.disabled=false;last='';message(err.message)}
             }
           };
           actions.append(done);row.append(info,actions);rows.append(row);
+        }
+      }
+      for(const game of replies){
+        for(const reply of game.hourReplies){
+          const row=document.createElement('div'),status=document.createElement('strong');
+          row.className='call-row';
+          row.textContent=reply.name+' · '+game.date+' · '+formatGameTime(game.start)+' MT · '+game.location;
+          if(reply.state==='seen'){
+            status.className='hour-seen';
+            status.textContent='✓ '+tr('Player confirmed new time');
+          }else status.textContent=tr('Contacted · No player confirmation yet');
+          row.append(status);
+          rows.append(row);
         }
       }
       if(!rows.childElementCount){clear();return}

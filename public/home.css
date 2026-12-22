@@ -341,6 +341,10 @@ html:not(:lang(en)) :is(h1,h2,h3,button,.pill,.impact-stats dt,.home-primary,.ho
 #myMoves:empty{display:none}
 #myMoves:not(:empty){grid-column:1/-1;min-width:0;padding:9px 14px;border-radius:11px;font-weight:650;color:#ffd6b7;font-size:14px}
 #myMoves:not(:empty){border-left:3px solid #ffb47d}
+.move-notice{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.move-notice+.move-notice{border-top:1px solid #624633;margin-top:9px;padding-top:9px}
+.move-notice button{padding:9px 13px;font-size:14px}
+.hour-seen{color:#a9e7b4;font-size:14px}
 .next-banner .kickoff{display:inline-block;margin:0 2px;padding:4px 9px;border-radius:7px;color:#ffcb9f;background:#453327;font-weight:700;font-size:14px}
 .split-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .split-head .venue-chip{max-width:100%;overflow-wrap:anywhere}

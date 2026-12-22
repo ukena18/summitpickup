@@ -112,6 +112,42 @@ test("only the organizer can move or swap players and waitlist promotions are pr
   assert.equal((await call("register",users[2])).sessionId,secondId);
 });
 
+test("only the moved player can acknowledge their current hour, separately from organizer contact",async t=>{
+  const {call,split,users,start}=await fixture(t,15);
+  const {secondId}=await call("adminSplitGame",split);
+  const first=split.sessionId;
+  const swap=()=>call("adminMoveHour",{sessionId:first,toId:secondId,playerId:users[0].playerId,swapId:users[14].playerId});
+  assert.ok((await swap()).ok);
+  const player=async user=>(await call("list",{...user,adminSecret:""})).sessions[1];
+  const game=async ()=>(await call("adminList")).sessions[1];
+  const promotionId=(await player(users[0])).myHourId;
+  assert.ok(promotionId);
+  const payload={...users[0],sessionId:secondId,promotionId,adminSecret:""};
+  assert.equal((await player(users[1])).myHourId,undefined);
+  assert.equal((await call("confirmHour",{...payload,playerSecret:users[1].playerSecret})).code,403);
+  assert.equal((await call("confirmHour",{...payload,promotionId:randomUUID()})).code,409);
+  assert.ok((await game()).pending.includes(promotionId));
+  assert.ok((await call("adminContacted",{sessionId:secondId,promotionId})).ok);
+  assert.equal((await game()).hourReplies[0].state,"contacted");
+  assert.equal((await player(users[0])).myHourSeen,false);
+  assert.ok((await call("confirmHour",payload)).ok);
+  assert.equal((await player(users[0])).myHourSeen,true);
+  assert.equal((await player({})).hourReplies,undefined);
+  assert.equal((await game()).hourReplies[0].state,"seen");
+  assert.equal((await call("list",users[14])).sessions[0].myHourSeen,false);
+  assert.ok((await call("adminMoveHour",{sessionId:first,toId:secondId,playerId:users[14].playerId,swapId:users[0].playerId})).ok);
+  assert.ok((await swap()).ok);
+  assert.equal((await call("confirmHour",payload)).code,409);
+  payload.promotionId=(await player(users[0])).myHourId;
+  assert.equal((await player(users[0])).myHourSeen,false);
+  assert.ok((await call("confirmHour",payload)).ok);
+  assert.ok(!(await game()).pending.includes(payload.promotionId));
+  assert.equal((await game()).hourReplies[0].state,"seen");
+  start(); start(); // Advance six hours, past the second game.
+  assert.equal((await call("confirmHour",payload)).code,409);
+  assert.deepEqual((await game()).hourReplies,[]);
+});
+
 test("overflow beyond 28 waits in signup order for hour one",async t=>{
   const {call,users,split}=await fixture(t,30);
   await call("adminSplitGame",split);

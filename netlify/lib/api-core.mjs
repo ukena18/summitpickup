@@ -232,13 +232,24 @@ export function createAPI({ read, save, all, claimSplit, backupService, now = ()
             }
           }
           const waitlist = regs.filter(r => r.status === "waitlist");
-          const pending = [];
+          const pending = [], hourReplies = [];
+          const upcoming=s.status==="open" && gameEndTimestamp(s)>instant;
+          const myHour=upcoming && mine?.status==="confirmed" && mine.promotion?.from==="Hour changed"
+            ? mine.promotion.id : null;
           if (admin && s.status === "open" && gameEndTimestamp(s)>instant) {
             const changes=regs.filter(r=>r.promotion);
             for(let i=0;i<changes.length;i+=12){
-              const ids=changes.slice(i,i+12).map(r=>r.promotion.id);
-              const contacted=await Promise.all(ids.map(id=>read("contacted/"+id,null)));
-              pending.push(...ids.filter((_,index)=>!contacted[index]));
+              const batch=changes.slice(i,i+12);
+              const results=await Promise.all(batch.map(async r=>{
+                const {id,from}=r.promotion;
+                if(from==="Hour changed" && await read("hourSeen/"+id,null))return "seen";
+                return await read("contacted/"+id,null) ? "contacted" : "pending";
+              }));
+              batch.forEach((r,index)=>{
+                if(results[index]==="pending")pending.push(r.promotion.id);
+                else if(r.promotion.from==="Hour changed")
+                  hourReplies.push({name:publicName(r.name),state:results[index]});
+              });
             }
           }
           const endsAt = gameEndTimestamp(s);
@@ -248,12 +259,13 @@ export function createAPI({ read, save, all, claimSplit, backupService, now = ()
             startsAt: mountainTimestamp(s.date,s.start), endsAt,
             myStatus: mine?.status || null,
             ...(mine ? {mySubstitute:!!mine.substitute, myMove:mine.promotion?.from} : {}),
+            ...(myHour ? {myHourId:myHour,myHourSeen:!!(await read("hourSeen/"+myHour,null))} : {}),
             ended: endsAt <= instant,
             confirmed: confirmed.map(r => ({ name: publicName(r.name), ...(r.substitute ? {substitute:true} : {}) })),
             waitlist: waitlist.map(r => ({ name: publicName(r.name) })),
             confirmedCount: confirmed.length,
             waitlistCount: waitlist.length,
-            ...(admin ? { pending, attendedCount: confirmed.filter(r => r.attended === true).length } : {}),
+            ...(admin ? { pending, hourReplies, attendedCount: confirmed.filter(r => r.attended === true).length } : {}),
           });
         }
         // Public cards only need a link between the two visible sessions.
@@ -403,6 +415,19 @@ export function createAPI({ read, save, all, claimSplit, backupService, now = ()
         await save(sessionKey(s.id), s);
         await recordEvent("deleted", "organizer", { sessionId: s.id });
         return json({ ok: true });
+      }
+      if (action === "confirmHour") {
+        const id=clean(body.sessionId), playerId=clean(body.playerId), secret=clean(body.playerSecret);
+        const r=await read(registrationKey(id,playerId),null);
+        if(!secret || !r || !eq(r.secretHash,hash(secret)))
+          return json({error:"No matching active registration for this device."},403);
+        const session=await read(sessionKey(id),null);
+        if(session?.status!=="open" || session.splitLock || gameEndTimestamp(session)<=now() ||
+          r.status!=="confirmed" || r.promotion?.from!=="Hour changed" || r.promotion.id!==body.promotionId)
+          return json({error:"The roster has changed. Refresh and try again."},409);
+        // A later move gets its own ID, even if the player returns to this hour.
+        await save("hourSeen/"+r.promotion.id,{at:new Date(now()).toISOString()});
+        return json({ok:true});
       }
       if (action === "adminContacted") {
         if (!adminOK(body)) return json({error:"Incorrect admin password."},403);
