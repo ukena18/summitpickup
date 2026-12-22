@@ -2,7 +2,7 @@ import { randomUUID, createHash, timingSafeEqual } from "node:crypto";
 import { supportRequest } from "./support.mjs";
 import { venueRequest } from "./venues.mjs";
 import { contributions } from "./contributions.mjs";
-import { recoverSplits, splitGame, paired, registerHour } from "./split.mjs";
+import { recoverSplits, splitGame, paired, registerHour, moveHour } from "./split.mjs";
 import { publicName, reviewKeys, reviewMatches, reviewRequest } from "./reviews.mjs";
 
 // Bump with the signup notice in public/index.html when terms change.
@@ -101,9 +101,9 @@ export function createAPI({ read, save, all, claimSplit, backupService, now = ()
   const registrationKey = (id, playerId) =>
     "registrations/" + id + "/" + playerId;
   const active = (r) => r.status === "confirmed" || r.status === "waitlist";
-  async function roster(id) {
+  async function roster(id,includeInactive=false) {
     const regs = (await all("registrations/" + id + "/"))
-      .filter(active)
+      .filter(r=>includeInactive || active(r))
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     return regs;
   }
@@ -133,6 +133,10 @@ export function createAPI({ read, save, all, claimSplit, backupService, now = ()
       if (method === "OPTIONS") return json({ ok: true });
       const body = method === "POST" ? JSON.parse(event.body || "{}") : {};
       const action = method === "GET" ? "list" : body.action;
+      if(action==="adminMoveHour"){
+        if(!adminOK(body))return json({error:"Incorrect admin password."},403);
+        return await moveHour(body,{read,save,roster,claimSplit,json,now,gameEndTimestamp,promote,recordEvent});
+      }
       if (action==="adminSplitPreview" || action==="adminSplitGame") {
         if (!adminOK(body)) return json({error:"Incorrect admin password."},403);
         return await splitGame(body,{read,save,roster,hash,json,now,mountainTimestamp,recordEvent,claimSplit});
@@ -494,23 +498,17 @@ export function createAPI({ read, save, all, claimSplit, backupService, now = ()
         const s = await read(sessionKey(id), null);
         if (!s || s.status !== "open" || now() >= gameEndTimestamp(s))
           return json({ error: "Game not available." }, 404);
-        const key = registrationKey(id, playerId),
-          existing = await read(key, null);
-        if (existing && active(existing))
-          return json(
-            { error: "You are already registered for this game." },
-            409,
-          );
-        if (existing && !eq(existing.secretHash, hash(playerSecret)))
-          return json(
-            { error: "This registration belongs to another device." },
-            403,
-          );
-        return await registerHour(s,{phone,playerId},async (current)=>{
+        return await registerHour(s,{phone,playerId},async (target,current)=>{
+          const id=target.id;
+          const key=registrationKey(id,playerId);
+          const existing=await read(key,null);
+          if(existing && active(existing))return json({error:"You are already registered for this game."},409);
+          if(existing && !eq(existing.secretHash,hash(playerSecret)))
+            return json({error:"This registration belongs to another device."},403);
           const regs = current ?? await roster(id);
           const filled = regs.filter(r => r.status === "confirmed").length;
-          const status = filled < s.capacity ? "confirmed" : "waitlist";
-          const substitute = status === "confirmed" && filled >= s.capacity-(s.subSpots || 0);
+          const status = filled < target.capacity ? "confirmed" : "waitlist";
+          const substitute = status === "confirmed" && filled >= target.capacity-(target.subSpots || 0);
           const r = {
             sessionId: id,
             playerId,
@@ -524,8 +522,8 @@ export function createAPI({ read, save, all, claimSplit, backupService, now = ()
           };
           await save(key, r);
           await recordEvent("registered", name, { sessionId: id, playerId, status, policyVersion });
-          return json({ ok: true, status, substitute });
-        },{read,roster,claimSplit,json});
+          return json({ ok: true, status, substitute, sessionId:id });
+        },{read,roster,claimSplit,json,now,gameEndTimestamp});
       }
       if (action === "cancel") {
         const id = clean(body.sessionId),

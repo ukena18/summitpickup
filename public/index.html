@@ -339,6 +339,13 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
   <div role="status" id="copyStatus"></div>
   <button type="button" onclick="$('gameTools').close()">Done</button>
 </dialog>
+<dialog id="moveDialog" aria-labelledby="moveTitle">
+  <h2 id="moveTitle">Change assigned hour</h2>
+  <p id="moveDetails"></p>
+  <label id="swapLabel" class="hide">Swap with<select id="swapPlayer"></select></label>
+  <p id="moveNote" class="small muted" role="status"></p>
+  <div class="admin-actions"><button id="moveConfirm" type="button">Confirm change</button><button id="moveCancel" class="secondary" type="button">Cancel</button></div>
+</dialog>
 <dialog id="splitDialog" aria-labelledby="splitTitle">
   <button type="button" class="dialog-close" id="splitClose" aria-label="Close">×</button>
   <h2 id="splitTitle">Split game</h2>
@@ -478,7 +485,7 @@ function updateNextGame(sorted, instant = new Date()) {
   const day = new Date(next.date+'T12:00:00').toLocaleDateString(siteLanguage.locale,{weekday:'short',month:'short',day:'numeric'});
   const second=sorted.find(s=>s.id===next.secondHourId && s.status==='open');
   const split=second || sorted.some(g=>g.secondHourId===next.id && g.status==='open');
-  const label=tr(split?'Game split · Choose one hour':'Upcoming game');
+  const label=tr(split?'Game split · Assigned times':'Upcoming game');
   $('nextLabel').textContent=label;
   $('nextBanner').setAttribute('aria-label',label);
   const times=second?[next,second]:[next];
@@ -495,14 +502,14 @@ function gameHour(s,paired){
   const closed=s.status==='cancelled'||s.ended;
   const mine=s.mySubstitute?'substitute':s.myStatus;
   const full=s.confirmedCount>=s.capacity;
-  const title=`<h3><button class="game-title" ${closed||s.otherHourBooked?"disabled":""} onclick="openRegistration('${s.id}')">${escapeHTML(formatGameTime(s.start))} – ${escapeHTML(formatGameTime(s.end))}</button></h3>`;
+  const title=paired?`<h3 class="hour-heading">${formatGameTime(s.start)} – ${formatGameTime(s.end)}</h3>`:`<h3><button class="game-title" ${closed?"disabled":""} onclick="openRegistration('${s.id}')">${escapeHTML(formatGameTime(s.start))} – ${escapeHTML(formatGameTime(s.end))}</button></h3>`;
   const count=`<span class="pill">${seatCount(s)}</span>`;
   const header=paired
     ? `<div class="row">${title}${count}<div class="day-tools">${gameDay.forecastLink(s)}</div></div>${gameDay.alertBox(s)}`
     : `<div class="row"><div>${gameHeading(s)}${title}${gameVenue(s)}</div>${count}</div>${gameDay.tools(s)}`;
-  return `<article class="${paired?'split-hour':'game'}" onclick="if(!${!!(closed||s.otherHourBooked)}&&!event.target.closest('button,details,a'))openRegistration('${s.id}')">
+  return `<article class="${paired?'split-hour':'game'}" onclick="if(!${!!(closed||paired)}&&!event.target.closest('button,details,a'))openRegistration('${s.id}')">
     ${header}
-    ${closed ? (s.ended && s.status!=="cancelled"?tr("Game over")+(s.reviewed===false?` <button class="secondary game-review" onclick="reviews.open('${s.id}')">${tr('Leave a review')}</button>`:s.reviewed?' · '+tr('Review submitted'):''):"") : `<div class="capacity-track" aria-hidden="true"><span style="width:${Math.min(100,s.confirmedCount/s.capacity*100)}%"></span></div><p class="small muted">${Math.max(0,s.capacity-s.confirmedCount)} ${tr('spots left')} · ${s.waitlistCount} ${tr('on waitlist')}</p>${mine?`<div class="rsvp-row"><strong>${tr('Your RSVP:')} ${escapeHTML(tr(mine))}</strong><button class="danger" onclick="cancel('${s.id}')">${tr('Cancel my spot')}</button></div><div class="rsvp-tools"><button type="button" onclick="gameTools.open('${s.id}')">${tr('Add to calendar')} · ${tr('Share game')} ↗</button></div>`:s.otherHourBooked?`<p class="split-limit">${tr('One hour per player. Cancel your current signup before switching hours.')}</p>`:`<button onclick="openRegistration('${s.id}')">${full?tr('Join waitlist'):subAvailable(s)?tr('Join as substitute'):tr('✓ Register to play')}</button>`}`}${closed?"":`<details class="roster"><summary><span class="roster-toggle-icon" aria-hidden="true">♙</span><span class="roster-toggle-label">${tr('Player roster')}</span><span class="roster-total">${s.confirmedCount+s.waitlistCount} ${tr('joined')}</span><span class="roster-chevron" aria-hidden="true">⌄</span></summary><div class="roster-content"><div class="roster-section"><div class="roster-heading"><span class="roster-dot confirmed-dot"></span><strong>${tr('Confirmed players')}</strong><span class="roster-number">${s.confirmedCount}/${s.capacity}</span></div><div class="roster-players">${s.confirmed.length?s.confirmed.map((p,i)=>`<div class="roster-person"><span class="roster-avatar" aria-hidden="true">${escapeHTML(p.name.trim().charAt(0).toUpperCase()||'?')}</span><span class="roster-person-name">${escapeHTML(p.name)}${p.substitute?' · '+tr('substitute'):''}</span><span class="roster-position">${i+1}</span></div>`).join(''):'<p class="roster-empty">'+tr('No players yet. Be the first to join!')+'</p>'}</div></div><div class="roster-section waitlist-section"><div class="roster-heading"><span class="roster-dot waiting-dot"></span><strong>${tr('Waitlist')}</strong><span class="roster-number">${s.waitlistCount}</span></div><div class="roster-players">${s.waitlist.length?s.waitlist.map((p,i)=>`<div class="roster-person"><span class="roster-avatar waiting-avatar" aria-hidden="true">${escapeHTML(p.name.trim().charAt(0).toUpperCase()||'?')}</span><span class="roster-person-name">${escapeHTML(p.name)}</span><span class="roster-position">#${i+1}</span></div>`).join(''):'<p class="roster-empty">'+tr('No one on the waitlist')+'</p>'}</div></div></div></details>`}</article>`;
+    ${closed ? (s.ended && s.status!=="cancelled"?tr("Game over")+(s.reviewed===false?` <button class="secondary game-review" onclick="reviews.open('${s.id}')">${tr('Leave a review')}</button>`:s.reviewed?' · '+tr('Review submitted'):''):"") : `<div class="capacity-track" aria-hidden="true"><span style="width:${Math.min(100,s.confirmedCount/s.capacity*100)}%"></span></div><p class="small muted">${Math.max(0,s.capacity-s.confirmedCount)} ${tr('spots left')} · ${s.waitlistCount} ${tr('on waitlist')}</p>${mine?`<div class="rsvp-row"><strong>${tr('Your RSVP:')} ${escapeHTML(tr(mine))}</strong><button class="danger" onclick="cancel('${s.id}')">${tr('Cancel my spot')}</button></div><div class="rsvp-tools"><button type="button" onclick="gameTools.open('${s.id}')">${tr('Add to calendar')} · ${tr('Share game')} ↗</button></div>`:paired?'':`<button onclick="openRegistration('${s.id}')">${full?tr('Join waitlist'):subAvailable(s)?tr('Join as substitute'):tr('✓ Register to play')}</button>`}`}${closed?"":`<details class="roster"><summary><span class="roster-toggle-icon" aria-hidden="true">♙</span><span class="roster-toggle-label">${tr('Player roster')}</span><span class="roster-total">${s.confirmedCount+s.waitlistCount} ${tr('joined')}</span><span class="roster-chevron" aria-hidden="true">⌄</span></summary><div class="roster-content"><div class="roster-section"><div class="roster-heading"><span class="roster-dot confirmed-dot"></span><strong>${tr('Confirmed players')}</strong><span class="roster-number">${s.confirmedCount}/${s.capacity}</span></div><div class="roster-players">${s.confirmed.length?s.confirmed.map((p,i)=>`<div class="roster-person"><span class="roster-avatar" aria-hidden="true">${escapeHTML(p.name.trim().charAt(0).toUpperCase()||'?')}</span><span class="roster-person-name">${escapeHTML(p.name)}${p.substitute?' · '+tr('substitute'):''}</span><span class="roster-position">${i+1}</span></div>`).join(''):'<p class="roster-empty">'+tr('No players yet. Be the first to join!')+'</p>'}</div></div><div class="roster-section waitlist-section"><div class="roster-heading"><span class="roster-dot waiting-dot"></span><strong>${tr('Waitlist')}</strong><span class="roster-number">${s.waitlistCount}</span></div><div class="roster-players">${s.waitlist.length?s.waitlist.map((p,i)=>`<div class="roster-person"><span class="roster-avatar waiting-avatar" aria-hidden="true">${escapeHTML(p.name.trim().charAt(0).toUpperCase()||'?')}</span><span class="roster-person-name">${escapeHTML(p.name)}</span><span class="roster-position">#${i+1}</span></div>`).join(''):'<p class="roster-empty">'+tr('No one on the waitlist')+'</p>'}</div></div></div></details>`}</article>`;
 }
 function scheduleCards(games){
   const byId=new Map(games.map(s=>[s.id,s]));
@@ -510,12 +517,15 @@ function scheduleCards(games){
   return games.filter(s=>!seconds.has(s.id)).map(s=>{
     const second=byId.get(s.secondHourId);
     if(!second)return gameHour(s,false);
+    const signup=signupInfo(s.id);
     return `<section class="game split-card">
       <div class="split-head">
         <div>${gameHeading(s)}${gameVenue(s)}</div>
-        <span class="split-label">${tr('Game split · Choose one hour')} · 7v7</span>
+        <span class="split-label">${tr('Game split · Assigned times')} · 7v7</span>
         ${gameDay.entrance(s)}
       </div>
+      ${signup?`<div class="split-signup"><span>${tr(signup.blocked?'Already signed up. Only Josh can change your hour.':'One hour per player. We assign your time when you sign up.')}</span>
+        ${signup.blocked?'':`<button onclick="openRegistration('${s.id}')">${tr(signup.full?'Join the waitlist':'✓ Register to play')}</button>`}</div>`:''}
       <div class="split-hours">${gameHour(s,true)}${gameHour(second,true)}</div>
     </section>`;
   }).join('');
@@ -525,12 +535,61 @@ function render(){
   updateNextGame(visible);
   renderMyMoves(visible);
   $('gamesHeading').textContent=tr('Upcoming games');
-  $('gameList').innerHTML=visible.length?scheduleCards(visible):`<div class="panel empty">⚽<h3>${tr('No upcoming games')}</h3><p>${tr('Check back soon for the next pickup game.')}</p></div>`;gameDay.refresh(visible);const mineCount=visible.filter(s=>s.myStatus&&s.status==='open'&&!s.ended).length;$('myStats').textContent=tr('My signups')+' · '+mineCount+' / '+visible.length;syncGameCards($('adminGames'),adminSessions.filter(s=>!s.archived).length?adminSessions.filter(s=>!s.archived).map(s=>`<div class="admin-card row"><div>${gameDay.alertBox(s)}<strong>${escapeHTML(s.date)}</strong><p class="small muted" style="margin:5px 0">${escapeHTML(formatGameTime(s.start))}–${escapeHTML(formatGameTime(s.end))} · ${escapeHTML(s.location)} · ${seatCount(s)}</p></div><div class="admin-actions"><button class="secondary" onclick="editGame('${s.id}')">${tr('Edit game & alert')}</button><button class="secondary" onclick="editGame('${s.id}',true)">${tr('Duplicate game')}</button> ${gameSplit.button(s)}<button class="danger" onclick="removeGame('${s.id}')">${tr('Remove')}</button></div><div style="width:100%;margin-top:10px"><button class="secondary" aria-expanded="false" aria-controls="players-${s.id}" onclick="togglePlayers('${s.id}')">${tr('Manage players')} (${s.confirmedCount+s.waitlistCount})</button><div id="players-${s.id}" aria-live="polite"></div></div></div>`).join(''):'<p class="muted">'+tr('No scheduled games. Add your next one above.')+'</p>');
-const archived=adminSessions.filter(s=>s.archived).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start));
-syncGameCards($('archiveGames'),archived.length?archived.map(s=>`<div class="admin-card archive-card"><div class="archive-head"><div><strong>${escapeHTML(s.date)}</strong><p class="small muted" style="margin:5px 0">${escapeHTML(formatGameTime(s.start))}–${escapeHTML(formatGameTime(s.end))} · ${escapeHTML(s.location)}</p></div><span class="pill">${s.attendedCount}/${s.confirmedCount} ${tr('attended')}</span></div><p class="small muted">${s.confirmedCount} ${tr('registered')} · ${s.waitlistCount} ${tr('waitlisted')}</p><button class="secondary" onclick="editGame('${s.id}',true)">${tr('Duplicate game')}</button> <button class="secondary" aria-expanded="false" aria-controls="players-${s.id}" onclick="togglePlayers('${s.id}',true)">${tr('View attendance & players')}</button><div id="players-${s.id}" aria-live="polite"></div></div>`).join(''):'<p class="muted">'+tr('No archived games yet. Games move here 4 days after their scheduled end.')+'</p>')}
-function openRegistration(id){if(sessions.some(s=>s.id===id&&s.otherHourBooked)){message(tr('One hour per player. Cancel your current signup before switching hours.'));return}if(!sessions.some(s=>s.id===id&&s.status!=='cancelled'&&!s.ended))return;$('registerPhone').value='';registrationId=id;$('registerError').textContent='';$('registerName').value=identity.name||$('playerName').value;updateRegistration();$('registerDialog').showModal()}
-function updateRegistration(){if(!registrationId)return;const game=sessions.find(s=>s.id===registrationId);if(!game||game.status==='cancelled'||game.ended){$('registerDetails').textContent=tr('This game is no longer available.');$('registerSubmit').disabled=true;return}if(game.otherHourBooked){$('registerError').textContent=tr('One hour per player. Cancel your current signup before switching hours.');$('registerSubmit').disabled=true;return}const full=game.confirmedCount>=game.capacity;$('registerDetails').textContent=new Date(game.date+'T12:00:00').toLocaleDateString(siteLanguage.locale,{weekday:'long',month:'long',day:'numeric'})+' · '+formatGameTime(game.start)+' – '+formatGameTime(game.end)+' · '+game.location;$('registerCount').textContent=seatCount(game)+' · '+game.waitlistCount+' '+tr('on waitlist')+(game.myStatus?' · '+tr('Your RSVP:')+' '+tr(game.mySubstitute?'substitute':game.myStatus):'');$('registerTitle').textContent=game.myStatus?tr('You’re on the roster'):full?tr('Join the waitlist'):subAvailable(game)?tr('Join as substitute'):tr('Register to play');$('registerSubmit').textContent=game.myStatus?tr('Already registered'):full?tr('Agree & join waitlist'):subAvailable(game)?tr('Agree & join as substitute'):tr('Agree & reserve spot');$('registerSubmit').disabled=registering||!!game.myStatus}
-$('registerForm').addEventListener('submit',async e=>{e.preventDefault();const button=$('registerSubmit');if(button.disabled)return;registering=true;button.disabled=true;const name=$('registerName').value.trim();if(name.length<2){$('registerError').textContent=tr('Enter at least two characters.');button.disabled=false;registering=false;return}try{const result=await api({action:'register',policyVersion:$('policyAgreement').dataset.version,sessionId:registrationId,name,phone:$('registerPhone').value,playerId:identity.id,playerSecret:identity.secret});$('registerPhone').value='';identity.name=name;localStorage.setItem(key,JSON.stringify(identity));$('playerName').value=name;$('registerDialog').close();const bookedId=registrationId;const refreshed=await load(true);if(refreshed && !$('games').classList.contains('hide'))gameTools.open(bookedId);message((result.substitute?tr('You’re registered as a substitute.'):result.status==='confirmed'?tr('You’re registered!'):tr('You joined the waitlist.'))+(refreshed?'':tr(' Counts update when the connection returns.')))}catch(e){$('registerError').textContent=tr(e.message)}finally{registering=false;updateRegistration()}});
+  $('gameList').innerHTML=visible.length?scheduleCards(visible):`<div class="panel empty">⚽<h3>${tr('No upcoming games')}</h3><p>${tr('Check back soon for the next pickup game.')}</p></div>`;gameDay.refresh(visible);const mineCount=visible.filter(s=>s.myStatus&&s.status==='open'&&!s.ended).length;$('myStats').textContent=tr('My signups')+' · '+mineCount+' / '+visible.length;renderAdminGames();
+}
+function adminHour(s,archive,paired){
+  const body=archive?`<div class="archive-head"><div><strong>${escapeHTML(s.date)}</strong><p class="small muted" style="margin:5px 0">${escapeHTML(formatGameTime(s.start))}–${escapeHTML(formatGameTime(s.end))} · ${escapeHTML(s.location)}</p></div><span class="pill">${s.attendedCount}/${s.confirmedCount} ${tr('attended')}</span></div><p class="small muted">${s.confirmedCount} ${tr('registered')} · ${s.waitlistCount} ${tr('waitlisted')}</p><button class="secondary" onclick="editGame('${s.id}',true)">${tr('Duplicate game')}</button> <button class="secondary" aria-expanded="false" aria-controls="players-${s.id}" onclick="togglePlayers('${s.id}',true)">${tr('View attendance & players')}</button><div id="players-${s.id}" aria-live="polite"></div>`:`<div>${gameDay.alertBox(s)}<strong>${escapeHTML(s.date)}</strong><p class="small muted" style="margin:5px 0">${escapeHTML(formatGameTime(s.start))}–${escapeHTML(formatGameTime(s.end))} · ${escapeHTML(s.location)} · ${seatCount(s)}</p></div><div class="admin-actions"><button class="secondary" onclick="editGame('${s.id}')">${tr('Edit game & alert')}</button><button class="secondary" onclick="editGame('${s.id}',true)">${tr('Duplicate game')}</button> ${gameSplit.button(s)}<button class="danger" onclick="removeGame('${s.id}')">${tr('Remove')}</button></div><div style="width:100%;margin-top:10px"><button class="secondary" aria-expanded="false" aria-controls="players-${s.id}" onclick="togglePlayers('${s.id}')">${tr('Manage players')} (${s.confirmedCount+s.waitlistCount})</button><div id="players-${s.id}" aria-live="polite"></div></div>`;
+  return `<div class="${paired?'admin-hour':'admin-card'} ${archive?'archive-card':'row'}">${body}</div>`;
+}
+function renderAdminGames(){
+  for(const archive of [false,true]){
+    const container=$(archive?'archiveGames':'adminGames');
+    const games=adminSessions.filter(g=>!!g.archived===archive);
+    if(archive)games.sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start));
+    const seconds=new Set(games.map(g=>g.secondHourId));
+    const html=games.filter(g=>!seconds.has(g.id)).map(g=>{
+      const other=games.find(s=>s.id===g.secondHourId);
+      if(!other)return adminHour(g,archive,false);
+      return `<section class="admin-card admin-pair"><strong class="split-label">${tr('Game split')} · ${formatGameTime(g.start)} – ${formatGameTime(other.end)}</strong>
+        ${adminHour(g,archive,true)}${adminHour(other,archive,true)}</section>`;
+    }).join('');
+    syncGameCards(container,html||'<p class="muted">'+tr(archive?'No archived games yet. Games move here 4 days after their scheduled end.':'No scheduled games. Add your next one above.')+'</p>');
+  }
+}
+function signupInfo(id){
+  const game=sessions.find(s=>s.id===id);
+  if(!game)return null;
+  const first=sessions.find(s=>s.secondHourId===id)||game;
+  const second=sessions.find(s=>s.id===first.secondHourId);
+  const hours=second?[first,second]:[game];
+  const open=hours.filter(g=>g.status==='open'&&!g.ended);
+  if(!open.length)return null;
+  const assigned=open.find(g=>g.myStatus);
+  const target=assigned||open.find(g=>g.confirmedCount<g.capacity)||open[0];
+  return {target,first,second,full:target.confirmedCount>=target.capacity,blocked:hours.some(g=>g.myStatus&&g.status==='open')};
+}
+function openRegistration(id){
+  const info=signupInfo(id);
+  if(!info)return;
+  if(info.second && info.blocked){message(tr('Already signed up. Only Josh can change your hour.'));return}
+  $('registerPhone').value='';registrationId=info.target.id;$('registerError').textContent='';
+  $('registerName').value=identity.name||$('playerName').value;updateRegistration();$('registerDialog').showModal();
+}
+function updateRegistration(){
+  if(!registrationId)return;
+  const info=signupInfo(registrationId);
+  if(!info){$('registerDetails').textContent=tr('This game is no longer available.');$('registerSubmit').disabled=true;return}
+  const {target:game,first,second,full,blocked}=info;
+  registrationId=game.id;
+  const date=new Date(game.date+'T12:00:00').toLocaleDateString(siteLanguage.locale,{weekday:'long',month:'long',day:'numeric'});
+  $('registerDetails').textContent=date+' · '+formatGameTime(first.start)+' – '+formatGameTime((second||first).end)+' · '+game.location;
+  $('registerCount').textContent=second?tr(blocked?'Already signed up. Only Josh can change your hour.':'One hour per player. We assign your time when you sign up.'):
+    seatCount(game)+' · '+game.waitlistCount+' '+tr('on waitlist')+(game.myStatus?' · '+tr('Your RSVP:')+' '+tr(game.mySubstitute?'substitute':game.myStatus):'');
+  $('registerTitle').textContent=blocked?tr('You’re on the roster'):full?tr('Join the waitlist'):subAvailable(game)?tr('Join as substitute'):tr('Register to play');
+  $('registerSubmit').textContent=blocked?tr('Already registered'):full?tr('Agree & join waitlist'):subAvailable(game)?tr('Agree & join as substitute'):tr('Agree & reserve spot');
+  $('registerSubmit').disabled=registering||blocked;
+}
+$('registerForm').addEventListener('submit',async e=>{e.preventDefault();const button=$('registerSubmit');if(button.disabled)return;registering=true;button.disabled=true;const name=$('registerName').value.trim();if(name.length<2){$('registerError').textContent=tr('Enter at least two characters.');button.disabled=false;registering=false;return}try{const result=await api({action:'register',policyVersion:$('policyAgreement').dataset.version,sessionId:registrationId,name,phone:$('registerPhone').value,playerId:identity.id,playerSecret:identity.secret});$('registerPhone').value='';identity.name=name;localStorage.setItem(key,JSON.stringify(identity));$('playerName').value=name;$('registerDialog').close();const bookedId=result.sessionId||registrationId;const refreshed=await load(true);if(refreshed && !$('games').classList.contains('hide'))gameTools.open(bookedId);message((result.substitute?tr('You’re registered as a substitute.'):result.status==='confirmed'?tr('You’re registered!'):tr('You joined the waitlist.'))+(refreshed?'':tr(' Counts update when the connection returns.')))}catch(e){$('registerError').textContent=tr(e.message)}finally{registering=false;updateRegistration()}});
 async function cancel(id){if(!confirm(tr('Cancel your registration?')))return;try{await api({action:'cancel',sessionId:id,playerId:identity.id,playerSecret:identity.secret});await load();message(tr('Registration cancelled.'))}catch(e){message(e.message)}}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('unlockButton').disabled=true;$('loginError').textContent='';try{const secret=$('adminSecret').value;await api({action:'login',adminSecret:secret});organizerSecret=secret;$('adminSecret').value='';$('loginDialog').close();tab('admin');await load(true)}catch(e){$('loginError').textContent=tr(e.message)}finally{$('unlockButton').disabled=false}});
 const adminButtons = document.querySelectorAll('#admin .support-tabs button');
@@ -601,7 +660,7 @@ async function managePlayers(id,archive=false){
     if(!current())return;
     box.innerHTML=players.length?'<p class="small muted">'+(archive?tr('Check the players who attended this game. These records are saved.'):tr('Edit player names, remove registrations, or mark attendance.'))+'</p>'+players.map(p=>`<div class="attendance-player"><div class="attendance-name"><strong>${escapeHTML(p.displayName)}</strong> <span class="small muted">(${escapeHTML(tr(p.substitute?'substitute':p.status))})</span><div class="player-contact">${/^\+[1-9]\d{7,14}$/.test(p.phone||'') ? `<a href="tel:${p.phone}">${p.phone}</a>` : tr('No phone on file')}</div></div><div class="admin-actions">${p.status==='confirmed'?`<select class="attendance-select" aria-label="${tr('Attendance')} · ${escapeHTML(p.displayName)}" onchange="this.disabled=true;setAttendance('${id}',${escapeHTML(JSON.stringify(p.playerId))},this.value)">
 <option value="">${tr('Unmarked')}</option><option value="present" ${p.attended?'selected':''}>${tr('Attended')}</option>
-${adminSessions.some(g=>g.id===id && g.ended && g.status==='open')||p.noShow?`<option value="missed" ${p.noShow?'selected':''}>${tr('No-show')}</option>`:''}</select>`:''}${archive?'':`<button class="secondary" onclick="editPlayer('${id}',${escapeHTML(JSON.stringify(p.playerId))})">${tr('Edit name')}</button><button class="danger" onclick="removePlayer('${id}',${escapeHTML(JSON.stringify(p.playerId))})">${tr('Remove')}</button>`}</div></div>`).join(''):'<p class="muted">'+tr('No players registered.')+'</p>';
+${adminSessions.some(g=>g.id===id && g.ended && g.status==='open')||p.noShow?`<option value="missed" ${p.noShow?'selected':''}>${tr('No-show')}</option>`:''}</select>`:''}${archive?'':`${gameSplit.moveButton(id,p)}<button class="secondary" onclick="editPlayer('${id}',${escapeHTML(JSON.stringify(p.playerId))})">${tr('Edit name')}</button><button class="danger" onclick="removePlayer('${id}',${escapeHTML(JSON.stringify(p.playerId))})">${tr('Remove')}</button>`}</div></div>`).join(''):'<p class="muted">'+tr('No players registered.')+'</p>';
     playerRosters[id]=players.map(({playerId,name,displayName})=>({playerId,name,displayName}));
   }catch(e){
     if(!current())return;

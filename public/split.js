@@ -58,5 +58,62 @@ const gameSplit=(()=>{
   dialog.oncancel=e=>{if(busy)e.preventDefault()};
   dialog.onclose=()=>{version++;plan=null;$('splitGroups').replaceChildren()};
   document.addEventListener('adminlogout',()=>dialog.close());
-  return {open,button};
+  const moveDialog=$('moveDialog'),swap=$('swapPlayer'),apply=$('moveConfirm');
+  let moving=null;
+  function partner(id){
+    const source=adminSessions.find(g=>g.id===id);
+    const other=adminSessions.find(g=>g.secondHourId===id||g.id===source?.secondHourId);
+    if(source?.status==='open'&&!source.ended&&other?.status==='open'&&!other.ended)return other;
+  }
+  function moveButton(id,p){
+    const other=partner(id);
+    if(!other || (p.status==='waitlist'&&other.confirmedCount>=other.capacity))return '';
+    return `<button class="secondary move-player" onclick="gameSplit.move('${id}',${escapeHTML(JSON.stringify(p.playerId))})">${tr('Move to')} ${formatGameTime(other.start)}</button>`;
+  }
+  async function move(id,playerId){
+    const player=playerRosters[id]?.find(p=>p.playerId===playerId);
+    const other=partner(id);
+    if(!player||!other||!organizerSecret)return;
+    const change={sessionId:id,toId:other.id,playerId};
+    moving=change;
+    $('moveDetails').textContent=player.displayName+' → '+formatGameTime(other.start)+' · '+other.date;
+    $('moveNote').textContent=tr('Loading…');
+    $('swapLabel').classList.add('hide');
+    swap.replaceChildren();
+    apply.disabled=true;
+    moveDialog.showModal();
+    try{
+      const {players}=await api({action:'adminRoster',adminSecret:organizerSecret,sessionId:other.id});
+      if(change!==moving)return;
+      const confirmed=players.filter(p=>p.status==='confirmed');
+      const full=confirmed.length>=other.capacity;
+      if(full){
+        swap.add(new Option(tr('Select a player'),''));
+        for(const p of confirmed)swap.add(new Option(p.displayName+' · '+(p.phone||tr('No phone on file')),p.playerId));
+        $('swapLabel').classList.remove('hide');
+      }
+      $('moveNote').textContent=tr(full?'This hour is full. Choose a player to swap hours.':'The next waitlisted player fills the open spot.');
+      apply.disabled=full;
+    }catch(e){$('moveNote').textContent=e.message}
+  }
+  swap.onchange=()=>{apply.disabled=!swap.value};
+  apply.onclick=async()=>{
+    if(!moving||apply.disabled)return;
+    const change=moving;
+    apply.disabled=swap.disabled=$('moveCancel').disabled=true;
+    try{
+      await api({action:'adminMoveHour',adminSecret:organizerSecret,...change,swapId:swap.value});
+      if(change!==moving)return;
+      moveDialog.close();
+      await load(true);
+      await Promise.all([change.sessionId,change.toId].map(id=>managePlayers(id)));
+      if(organizerSecret)message(tr('Hour changed. Contact the affected players.'));
+    }catch(e){$('moveNote').textContent=e.message}
+    finally{swap.disabled=$('moveCancel').disabled=false}
+  };
+  $('moveCancel').onclick=()=>moveDialog.close();
+  moveDialog.oncancel=e=>{if(swap.disabled)e.preventDefault()};
+  moveDialog.onclose=()=>{moving=null;swap.replaceChildren();$('moveDetails').textContent=''};
+  document.addEventListener('adminlogout',()=>moveDialog.close());
+  return {open,button,move,moveButton};
 })();

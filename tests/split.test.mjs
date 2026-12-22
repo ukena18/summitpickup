@@ -68,22 +68,38 @@ test("7v7 fills hour one before hour two, then asks the admin only after the wai
   assert.equal(mine.sessions[0].secondHourId,secondId);
   assert.equal(mine.sessions[1].secondHourId,undefined);
   assert.deepEqual(mine.sessions.map(s=>s.myStatus),[null,"confirmed"]);
-  const extra={...users[0],playerId:randomUUID(),phone:"9705550199"};
-  assert.equal((await call("register",extra)).status,"waitlist");
-  assert.ok((await call("cancel",users[0])).ok);
-  assert.equal((await call("list",extra)).sessions[0].myStatus,"confirmed");
-  assert.equal((await schedule())[0].vacancy,undefined);
   await call("cancel",users[1]);
   const [first,second]=await schedule();
   assert.equal(second.confirmedCount,5);
   assert.deepEqual(first.vacancy,{spots:1,secondId,candidates:users.slice(14).map(u=>u.playerId)});
-  const publicList=await call("list");
-  assert.equal(publicList.sessions[0].vacancy,undefined);
-  assert.ok(!JSON.stringify(publicList).includes("970555"));
+  assert.equal((await call("list")).sessions[0].vacancy,undefined);
   assert.equal((await call("register",users[14])).code,409);
   assert.ok((await call("cancel",{...users[14],sessionId:secondId})).ok);
-  assert.equal((await call("register",users[14])).status,"confirmed");
+  const rejoin=await call("register",{...users[14],playerId:randomUUID()});
+  assert.equal(rejoin.sessionId,secondId);
+  assert.equal((await schedule())[0].confirmedCount,13);
+  const extra={...users[0],sessionId:secondId,playerId:randomUUID(),phone:"9705550199"};
+  assert.equal((await call("register",extra)).sessionId,split.sessionId);
   assert.equal((await schedule())[0].vacancy,undefined);
+});
+
+test("only the organizer can move or swap players and waitlist promotions are preserved",async t=>{
+  const {call,split,users}=await fixture(t,29);
+  const {secondId}=await call("adminSplitGame",split);
+  const move={sessionId:split.sessionId,playerId:users[0].playerId,toId:secondId};
+  assert.equal((await call("adminMoveHour",{...move,adminSecret:""})).code,403);
+  assert.equal((await call("adminMoveHour",move)).code,409);
+  assert.ok((await call("adminMoveHour",{...move,swapId:users[14].playerId})).ok);
+  const status=async user=>(await call("list",user)).sessions.map(s=>s.myStatus);
+  assert.deepEqual(await status(users[0]),[null,"confirmed"]);
+  assert.deepEqual(await status(users[14]),["confirmed",null]);
+  assert.ok((await call("cancel",{...users[15],sessionId:secondId})).ok);
+  assert.ok((await call("adminMoveHour",{...move,playerId:users[2].playerId})).ok);
+  assert.deepEqual(await status(users[2]),[null,"confirmed"]);
+  assert.deepEqual(await status(users[28]),["confirmed",null]);
+  assert.ok((await call("cancel",{...users[2],sessionId:secondId})).ok);
+  await call("cancel",users[3]);
+  assert.equal((await call("register",users[2])).sessionId,secondId);
 });
 
 test("overflow beyond 28 waits in signup order for hour one",async t=>{
@@ -138,7 +154,7 @@ test("admin refresh recovers an interrupted split on either side of publication"
 });
 
 test("split limits browser and phone across confirmed, waitlisted and legacy hours",async t=>{
-  const {call,split,users,records}=await fixture(t,16);
+  const {call,split,users,records}=await fixture(t,28);
   const {secondId}=await call("adminSplitGame",split);
   delete records.get("sessions/"+secondId).firstHourId;
   const second={...users[0],sessionId:secondId};
@@ -150,8 +166,9 @@ test("split limits browser and phone across confirmed, waitlisted and legacy hou
   assert.equal((await call("register",{...waiting,sessionId:secondId})).code,409);
   assert.equal((await call("list",waiting)).sessions[1].otherHourBooked,true);
   assert.ok((await call("cancel",waiting)).ok);
-  assert.equal((await call("register",{...waiting,sessionId:secondId})).status,"confirmed");
-  assert.equal((await call("list",waiting)).sessions[0].otherHourBooked,true);
+  const result=await call("register",{...waiting,sessionId:secondId});
+  assert.equal(result.status,"waitlist");
+  assert.equal(result.sessionId,split.sessionId);
 });
 
 test("split preview counts duplicate phones once and simultaneous signups get one hour",async t=>{

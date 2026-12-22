@@ -1,8 +1,19 @@
 // English source text maps to Spanish and German. Never translate player input.
 const siteLanguage = (() => {
   const translations = {
-    "Game split · Choose one hour": ["Partido dividido · Elige una hora","Spiel aufgeteilt · Wähle eine Stunde"],
-    "One hour per player. Cancel your current signup before switching hours.": ["Una hora por jugador. Cancela tu inscripción antes de cambiar de hora.","Eine Stunde pro Person. Melde dich vor dem Wechsel von der bisherigen Stunde ab."],
+    "Game split · Assigned times": ["Partido dividido · Horarios asignados","Spiel aufgeteilt · Zugewiesene Zeiten"],
+    "Already signed up. Only Josh can change your hour.": ["Ya te inscribiste. Solo Josh puede cambiar tu hora.","Bereits angemeldet. Nur Josh kann deine Spielzeit ändern."],
+    "One hour per player. We assign your time when you sign up.": ["Una hora por jugador. Te asignamos un horario al inscribirte.","Eine Stunde pro Person. Deine Spielzeit wird bei der Anmeldung zugeteilt."],
+    "Your assigned hour is closed. Contact Josh.": ["Tu horario ya está cerrado. Contacta a Josh.","Deine Spielzeit ist geschlossen. Wende dich an Josh."],
+    "Change assigned hour": ["Cambiar horario asignado","Spielzeit ändern"],
+    "Move to": ["Mover a las","Verschieben auf"],
+    "Confirm change": ["Confirmar cambio","Änderung bestätigen"],
+    "Swap with": ["Intercambiar con","Tauschen mit"],
+    "Select a player": ["Selecciona un jugador","Spieler auswählen"],
+    "This hour is full. Choose a player to swap hours.": ["Esta hora está llena. Elige con quién intercambiar el horario.","Diese Stunde ist voll. Wähle einen Spieler zum Tauschen."],
+    "The next waitlisted player fills the open spot.": ["Si hay lista de espera, el siguiente jugador ocupará el lugar libre.","Der nächste Spieler auf der Warteliste rückt nach."],
+    "Hour changed": ["Cambio de hora","Spielzeit geändert"],
+    "Hour changed. Contact the affected players.": ["Horario actualizado. Avisa a los jugadores afectados.","Spielzeit geändert. Informiere die betroffenen Spieler."],
     "Duplicate signups excluded. Only the first signup per phone number counts.": ["Se excluyeron inscripciones duplicadas. Solo cuenta la primera por teléfono.","Doppelte Anmeldungen ausgeschlossen. Pro Telefonnummer zählt nur die erste Anmeldung."],
     "Another signup is in progress. Please try again.": ["Hay otra inscripción en curso. Inténtalo de nuevo.","Eine andere Anmeldung läuft gerade. Bitte versuche es erneut."],
     "Split game": ["Dividir partido","Spiel aufteilen"],

@@ -11,13 +11,14 @@ export function paired(first,second){
     first.end===second.start && first.location===second.location;
 }
 
-// Both hours share a short registration lock. Conditional writes also protect
-// signups arriving at different function instances at the same time.
-export async function registerHour(game,user,register,{read,roster,claimSplit,json}){
+// All split signups and organizer moves use the same lock and live counts.
+async function withHours(game,ctx,work,standalone){
+  const {read,roster,claimSplit,json}=ctx;
   const first=game.secondHourId ? game : await findFirst(game,read);
   const second=game.secondHourId ? await read("sessions/"+game.secondHourId,null) : game;
-  if(!paired(first,second) || first.status!=="open" || second.status!=="open")return register();
-  if(first.splitLock || second.splitLock)return json({error:stale},409);
+  if(first?.splitLock || second?.splitLock)return json({error:stale},409);
+  if(!paired(first,second)||first.status==="deleted"||second.status==="deleted")
+    return standalone?standalone(game):json({error:stale},409);
   const key="hourLocks/"+first.id;
   const ticket={id:randomUUID(),until:Date.now()+60000};
   if(claimSplit){
@@ -26,13 +27,68 @@ export async function registerHour(game,user,register,{read,roster,claimSplit,js
       return json({error:"Another signup is in progress. Please try again."},409);
   }
   try{
-    const [one,two]=await Promise.all([roster(first.id),roster(second.id)]);
-    if([...one,...two].some(r=>r.playerId===user.playerId || numberFor(r)===numberFor(user)))
-      return json({error:"One hour per player. Cancel your current signup before switching hours."},409);
-    return await register(game.id===first.id?one:two);
+    const hours=await Promise.all([first,second].map(async session=>{
+      const records=await roster(session.id,true);
+      const players=records.filter(p=>p.status==="confirmed"||p.status==="waitlist");
+      const available=session.status==="open" && ctx.gameEndTimestamp(session)>ctx.now();
+      const space=players.filter(p=>p.status==="confirmed").length<session.capacity;
+      return {session,players,records,available,space};
+    }));
+    return await work(hours);
   }finally{
     if(claimSplit)await claimSplit(key,ticket,{until:0});
   }
+}
+
+const samePlayer=(a,b)=>a.playerId===b.playerId || (numberFor(a) && numberFor(a)===numberFor(b));
+export function registerHour(game,user,register,ctx){
+  return withHours(game,ctx,async hours=>{
+    if(hours.some(h=>h.players.some(p=>samePlayer(p,user))))
+      return ctx.json({error:"Already signed up. Only Josh can change your hour."},409);
+    // Cancellations retain the assigned hour even when using another browser.
+    const prior=hours.flatMap(h=>h.records).filter(p=>["cancelled","removed"].includes(p.status) && samePlayer(p,user))
+      .sort((a,b)=>String(b.updatedAt||b.createdAt).localeCompare(String(a.updatedAt||a.createdAt)))[0];
+    const open=hours.filter(h=>h.available);
+    const target=prior ? open.find(h=>h.session.id===prior.sessionId) : open.find(h=>h.space)||open[0];
+    if(!target)return ctx.json({error:"Your assigned hour is closed. Contact Josh."},409);
+    return register(target.session,target.players);
+  },register);
+}
+
+export async function moveHour(body,ctx){
+  const {read,save,json,now,recordEvent,promote}=ctx;
+  const game=await read("sessions/"+body.sessionId,null);
+  if(!game)return json({error:stale},409);
+  return withHours(game,ctx,async hours=>{
+    const source=hours.find(h=>h.session.id===game.id);
+    const dest=hours.find(h=>h!==source);
+    const player=source.players.find(p=>p.playerId===body.playerId);
+    if(!source.available || !dest.available || !player || dest.session.id!==body.toId ||
+       dest.players.some(p=>samePlayer(p,player)))return json({error:stale},409);
+    const swap=dest.players.find(p=>p.playerId===body.swapId && p.status==="confirmed");
+    if(body.swapId && (!swap || player.status!=="confirmed" || source.players.some(p=>samePlayer(p,swap))))
+      return json({error:stale},409);
+    if(!swap && (!dest.space || dest.players.some(p=>p.status==="waitlist")))return json({error:stale},409);
+    const at=new Date(now()).toISOString();
+    const changes=[];
+    for(const [p,to] of swap?[[player,dest],[swap,source]]:[[player,dest]]){
+      const next={...p,sessionId:to.session.id,status:"confirmed",substitute:false,updatedAt:at,
+        promotion:{id:randomUUID(),at,from:"Hour changed"}};
+      for(const k of ["ride","attended","attendanceUpdatedAt","noShow"])delete next[k];
+      const previous=await read(regKey(next),null);
+      if(previous && previous.secretHash!==p.secretHash)return json({error:stale},409);
+      changes.push([p,{...p,status:"moved",updatedAt:at}],[previous||{...next,status:"moved"},next]);
+    }
+    try{
+      for(const [,value] of changes)await save(regKey(value),value);
+    }catch(error){
+      for(const [original] of changes)await save(regKey(original),original);
+      throw error;
+    }
+    if(!swap && player.status==="confirmed")await promote(game.id);
+    await recordEvent("Hour changed","organizer",{sessionId:game.id,toId:dest.session.id,playerId:player.playerId,swapId:swap?.playerId});
+    return json({ok:true});
+  });
 }
 
 async function findFirst(game,read){
