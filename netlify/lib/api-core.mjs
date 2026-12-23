@@ -147,9 +147,9 @@ export function createAPI({ read, save, all, claimSplit, backupService, now = ()
         return json({error:"The roster has changed. Refresh and try again."},409);
       if (["adminReviews","adminReviewStatus","publicReviews","reviewGames","submitReview"].includes(action))
         return await reviewRequest(body,{admin:adminOK(body),json,all,read,save,hash,eq,now,gameEndTimestamp});
-      if (action==="adminContributionSave" || action==="adminContributions") {
+      if (["adminContributionSave","adminContributions","adminReceipts","adminSaveReceipt","adminPayReceipt"].includes(action)) {
         if (!adminOK(body)) return json({error:"Incorrect admin password."},403);
-        return await contributions(body,{save,all,json,now});
+        return await contributions(body,{read,save,all,json,now,claimSplit});
       }
       if (["adminBackupStatus","adminBackupNow","adminAttendanceReport"].includes(action)) {
         if (!adminOK(body)) return json({error:"Incorrect admin password."},403);
