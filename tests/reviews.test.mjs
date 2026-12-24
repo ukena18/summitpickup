@@ -21,7 +21,7 @@ test("only attendees can review, including archived games, and only admin sees p
   await call("create",{adminSecret,date:"2026-12-20",start:"19:00",end:"21:00",capacity:2,location:"Gym"});
   const sessionId=(await call("list")).sessions[0].id;
   const users=["María Jane Pérez","Alex Test","Jo Waitlist"].map(name=>({
-    name,sessionId,playerId:randomUUID(),playerSecret:randomUUID(),policyVersion:"player-v1",phone:"9705550100"
+    name,sessionId,playerId:randomUUID(),playerSecret:randomUUID(),policyVersion:"player-v2",phone:"9705550100"
   }));
   for(const user of users)await call("register",user);
   const [player,noShow,waiting]=users;

@@ -167,7 +167,7 @@ const reviews=(()=>{
       if(token!==formVersion)return;
       choices=result.games;
       if(!choices.length || (id&&!choices.some(g=>g.id===id))){
-        $('reviewStatus').textContent=tr('No games to review. Use your signup browser after attendance is confirmed. One review per phone number per game.');
+        $('reviewStatus').textContent=tr('No games to review. Sign in after attendance is confirmed. One review per phone number per game.');
         return;
       }
       selectedId=id||choices[0].id;

@@ -1,0 +1,99 @@
+import {randomUUID,scrypt} from "node:crypto";
+import {promisify} from "node:util";
+const derive=promisify(scrypt);
+const pinHash=async(pin,salt)=>(await derive(pin,salt,32)).toString("hex");
+
+export function normalizePhone(value){
+  const raw=typeof value==="string"?value.trim():"";
+  if(raw.length>40 || !/^\+?[0-9() .-]+$/.test(raw))return "";
+  const digits=raw.replace(/\D/g,"");
+  if(raw.startsWith("+"))return /^(?:1\d{10}|[2-9]\d{7,14})$/.test(digits)?"+"+digits:"";
+  return /^\d{10}$/.test(digits)?"+1"+digits:/^1\d{10}$/.test(digits)?"+"+digits:"";
+}
+
+export const profileId=(phone,hash)=>"pin-"+hash(phone);
+export const profileKey=id=>"profiles/"+id;
+const credentials=p=>({name:p.name,phone:p.phone});
+const tokenMatches=(p,secret,{eq,hash,now})=>p?.sessions.some(s=>s.until>now() && eq(s.digest,hash(secret)));
+export async function authenticate(body,ctx){
+  if(!/^pin-[a-f0-9]{64}$/.test(body.playerId))return null;
+  const p=await ctx.read(profileKey(body.playerId),null);
+  return tokenMatches(p,body.playerSecret,ctx)?p:null;
+}
+
+export async function profiles(body,ctx){
+  const {admin,read,all,save,claimSplit,json,eq,hash,now,recordEvent}=ctx;
+  const {action,pin}=body;
+  if(action.startsWith("admin")&&!admin)return json({error:"Incorrect admin password."},403);
+  const changed=()=>json({error:"Please try again."},409);
+  async function update(key,old,next){
+    if(claimSplit)return claimSplit(key,old,next);
+    await save(key,next);return true;
+  }
+  if(action==="playerLogout"){
+    const p=await authenticate(body,ctx);
+    if(p && !await update(profileKey(p.id),p,{...p,sessions:p.sessions.filter(s=>s.digest!==hash(body.playerSecret))}))return changed();
+    return json({ok:true});
+  }
+  if(action==="adminProfiles"){
+    const people=new Map();
+    for(const r of await all("registrations/")){
+      const phone=normalizePhone(r.phone);
+      if(phone)people.set(phone,{phone,name:r.name,active:false});
+    }
+    for(const p of await all("profiles/"))people.set(p.phone,{...credentials(p),active:true});
+    return json({players:[...people.values()].sort((a,b)=>a.name.localeCompare(b.name))});
+  }
+  const changing=action==="playerChangePin";
+  const account=changing?await authenticate(body,ctx):null;
+  if(changing && !account)return json({error:"Sign in again to access your games.",expired:true},401);
+  const phone=account?.phone||normalizePhone(body.phone);
+  if(!phone)return json({error:"Enter a 10-digit US number, or include + and the country code."},400);
+  if(typeof pin!=="string" || !/^\d{4}$/.test(pin))return json({error:"Enter a four-digit PIN."},400);
+  const id=profileId(phone,hash), key=profileKey(id);
+  const previous=account||await read(key,null);
+  const reset=action==="adminResetPin";
+  let p;
+  if(action==="playerLogin" || changing){
+    const denied=()=>json({error:changing?"Check your current PIN.":"Check your phone number and PIN."},403);
+    if(!previous)return denied();
+    const instant=now();
+    const throttled=()=>json({error:"Too many attempts. Try again in 15 minutes."},429);
+    if(previous.lockedUntil>instant)return throttled();
+    if(!eq(previous.pinHash,await pinHash(pin,previous.salt))){
+      const failures=(previous.lockedUntil?0:previous.failures||0)+1;
+      const lockedUntil=failures>=5?instant+900000:0;
+      if(!await update(key,previous,{...previous,failures,lockedUntil}))return changed();
+      return lockedUntil?throttled():denied();
+    }
+    p={...previous,failures:0,lockedUntil:0};
+    if(changing){
+      if(typeof body.newPin!=="string" || !/^\d{4}$/.test(body.newPin))
+        return json({error:"Enter a four-digit PIN."},400);
+      if(body.newPin===pin)return json({error:"Choose a different PIN."},400);
+      p.salt=randomUUID();
+      p.pinHash=await pinHash(body.newPin,p.salt);
+      p.sessions=p.sessions.filter(s=>s.digest===hash(body.playerSecret));
+      if(!await update(key,previous,p))return changed();
+      return json({ok:true});
+    }
+  }else{
+    if(previous&&!reset)return json({error:"This number has a profile. Sign in or ask Josh to reset your PIN."},409);
+    const old=previous?[]:(await all("registrations/")).filter(r=>normalizePhone(r.phone)===phone);
+    if(!reset && old.length && !old.some(r=>body.playerSecret && !r.playerId.startsWith("pin-") && r.playerId===body.playerId && eq(r.secretHash,hash(body.playerSecret))))
+      return json({error:"Use your original signup browser or ask Josh to set your PIN."},409);
+    const name=reset?(previous?.name||old.at(-1)?.name):body.name;
+    if(typeof name!=="string"||name.trim().length<2||name.length>100)return json({error:"Enter at least two characters."},400);
+    const salt=randomUUID();
+    p={id,name:name.trim(),phone,salt,pinHash:await pinHash(pin,salt),sessions:[]};
+  }
+  if(reset){
+    if(!await update(key,previous,p))return changed();
+    await recordEvent("Player PIN reset","organizer",{playerId:id});
+    return json({ok:true});
+  }
+  const secret=randomUUID()+randomUUID();
+  p.sessions=[...p.sessions.filter(s=>s.until>now()).slice(-9),{digest:hash(secret),until:now()+30*86400000}];
+  if(!await update(key,previous,p))return changed();
+  return json({identity:{id,secret,...credentials(p),profile:true}});
+}

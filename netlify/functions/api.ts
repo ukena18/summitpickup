@@ -26,7 +26,7 @@ export default async function handler(request: Request) {
   }
 
   try {
-    const result = await createAPI({...repository(), backupService})({
+    const result = await createAPI({...repository(), backupService, requireProfile:true})({
       httpMethod: request.method,
       body: JSON.stringify(body),
     });

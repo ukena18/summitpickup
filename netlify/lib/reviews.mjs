@@ -23,13 +23,13 @@ export function reviewKeys(gameId,r,hash){
 
 // A current confirmed booking can identify a returning player. Only completed,
 // attended games are review targets. Never use a phone supplied in a review request.
-export function reviewMatches(sessions,registrations,body,{hash,eq,gameEndTimestamp},instant){
+export function reviewMatches(sessions,registrations,body,{hash,eq,gameEndTimestamp,owns},instant){
   const matches=new Map();
   if(!body.playerId || !body.playerSecret)return matches;
   const open=new Map(sessions.filter(g=>g.status==="open").map(g=>[g.id,gameEndTimestamp(g)]));
   const confirmed=registrations.filter(r=>open.has(r.sessionId) && r.status==="confirmed" && !r.noShow);
   const secret=hash(body.playerSecret);
-  const owned=new Set(confirmed.filter(r=>r.playerId===body.playerId && eq(r.secretHash,secret)));
+  const owned=new Set(confirmed.filter(owns || (r=>r.playerId===body.playerId && eq(r.secretHash,secret))));
   const identity=r=>JSON.stringify([numberFor(r),publicName(r.name).toLowerCase()]);
   const known=new Set();
   for(const r of owned){
@@ -42,7 +42,7 @@ export function reviewMatches(sessions,registrations,body,{hash,eq,gameEndTimest
   return matches;
 }
 
-export async function reviewRequest(body,{admin,json,all,read,save,hash,eq,now,gameEndTimestamp}) {
+export async function reviewRequest(body,{admin,json,all,read,save,hash,eq,now,gameEndTimestamp,owns}) {
   const {action}=body;
   if(action.startsWith("admin") && !admin)return json({error:"Incorrect admin password."},403);
   if(action==="adminReviewStatus"){
@@ -62,13 +62,13 @@ export async function reviewRequest(body,{admin,json,all,read,save,hash,eq,now,g
       .map(r=>({name:publicName(r.name),rating:r.rating,comment:r.comment}))});
   }
   const {playerId,playerSecret}=body;
-  const denied=()=>json({error:"Use the browser you registered with after attendance is confirmed."},403);
+  const denied=()=>json({error:"Sign in after attendance is confirmed."},403);
   if(typeof playerId!=="string" || !playerId || playerId.length>100 || playerId.includes("/") ||
       typeof playerSecret!=="string" || !playerSecret)return denied();
   const instant=now();
   const sessions=await all("sessions/");
   const players=await all("registrations/");
-  const matches=reviewMatches(sessions,players,body,{hash,eq,gameEndTimestamp},instant);
+  const matches=reviewMatches(sessions,players,body,{hash,eq,gameEndTimestamp,owns},instant);
   if(!matches.size)return action==="reviewGames"?json({games:[]}):denied();
 
   const reviewed=new Set((await all("reviews/")).map(r=>r.id));

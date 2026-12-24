@@ -32,7 +32,7 @@ async function fixture(t,count=10) {
   const sessionId=(await call("list")).sessions[0].id;
   const users=[];
   for(let i=0;i<count;i++){
-    const user={sessionId,name:"Player Smith",playerId:randomUUID(),playerSecret:randomUUID(),phone:String(9705550100+i),policyVersion:"player-v1"};
+    const user={sessionId,name:"Player Smith",playerId:randomUUID(),playerSecret:randomUUID(),phone:String(9705550100+i),policyVersion:"player-v2"};
     users.push(user);await call("register",user);
     records.get("registrations/"+sessionId+"/"+user.playerId).createdAt=new Date(instant+i).toISOString();
   }
