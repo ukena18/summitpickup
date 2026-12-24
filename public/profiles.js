@@ -1,13 +1,38 @@
 const playerProfiles=(()=>{
   const dialog=$('profileDialog'),form=$('profileForm'),reset=$('resetPinDialog');
   const changeForm=$('changePinForm');
-  function changeMode(show){
+  const nameForm=$('editNameForm');
+  function changeMode(show,editingName=false){
     changeForm.reset();
+    nameForm.reset();
+    nameForm.classList.toggle('hide',!editingName);
     $('profileError').textContent=$('pinSaved').textContent='';
-    $('playerActions').classList.toggle('hide',show);
+    $('playerActions').classList.toggle('hide',show||editingName);
     changeForm.classList.toggle('hide',!show);
     if(show)$('currentPin').focus();
   }
+  function syncName(name){setIdentity({...identity,name})}
+  $('editProfileName').onclick=()=>{
+    changeMode(false,true);
+    $('editedName').value=identity.name;
+    $('editedName').select();
+  };
+  $('cancelName').onclick=()=>{changeMode(false);$('editProfileName').focus()};
+  nameForm.onsubmit=async e=>{
+    e.preventDefault();
+    if(!identity.profile||nameForm.inert)return;
+    const current=identity;
+    nameForm.inert=true;
+    try{
+      const {name}=await api({action:'playerRename',playerId:current.id,playerSecret:current.secret,name:$('editedName').value});
+      if(identity.secret!==current.secret)return;
+      syncName(name);
+      changeMode(false);
+      $('pinSaved').textContent=tr('Name saved.');
+      $('editProfileName').focus();
+    }catch(err){$('profileError').textContent=err.message}
+    finally{nameForm.inert=false}
+  };
   $('changePin').onclick=()=>changeMode(true);
   $('backToProfile').onclick=()=>changeMode(false);
   changeForm.onsubmit=async e=>{
@@ -38,11 +63,9 @@ const playerProfiles=(()=>{
     $('profileButton').querySelector('span').textContent=signed?identity.name.split(' ')[0]:label;
     $('profileSigned').classList.toggle('hide',!signed);
     $('profileGuest').classList.toggle('hide',signed);
-    $('signedName').textContent=signed?identity.name+' · '+identity.phone:'';
-    $('profileInfo').textContent=signed?identity.name:tr('Use the same phone and PIN on any device to manage your games.');
-    $('profileAccess').textContent=tr(signed?'Sign out':'Sign in or create profile');
-    $('sidebarPin').classList.toggle('hide',!signed);
-    $('playerName').value=identity.name||'';
+    $('signedName').textContent=signed?identity.name:'';
+    $('signedPhone').textContent=signed?identity.phone:'';
+    $('profileInitials').textContent=signed?identity.name.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase():'';
     $('profileSubmit').textContent=tr(creating?'Create profile':'Sign in');
   }
   function mode(create){
@@ -91,8 +114,6 @@ const playerProfiles=(()=>{
     location.reload();
   }
   $('profileButton').onclick=()=>open();
-  $('sidebarPin').onclick=()=>{open();changeMode(true)};
-  $('profileAccess').onclick=()=>identity.profile?logout():open();
   $('playerLogout').onclick=logout;
   $('myGames').onclick=()=>{dialog.close();tab('games')};
   $('signInMode').onclick=()=>mode(false);
@@ -176,5 +197,5 @@ const playerProfiles=(()=>{
   });
   document.addEventListener('languagechange',()=>{draw();if(organizerSecret)showPlayers()});
   draw();
-  return {open,expire};
+  return {open,expire,syncName};
 })();

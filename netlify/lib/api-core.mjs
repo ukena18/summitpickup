@@ -136,7 +136,7 @@ export function createAPI({ read, save, all, claimSplit, backupService, requireP
       const body = method === "POST" ? JSON.parse(event.body || "{}") : {};
       const action = method === "GET" ? "list" : body.action;
       const auth={admin:adminOK(body),read,save,all,claimSplit,json,eq,hash,now,recordEvent};
-      if(["playerSignup","playerLogin","playerLogout","playerChangePin","adminProfiles","adminResetPin"].includes(action))
+      if(["playerSignup","playerLogin","playerLogout","playerChangePin","playerRename","adminProfiles","adminResetPin"].includes(action))
         return await profiles(body,auth);
       const playerRequest=["list","register","cancel","confirmHour","rides","setRide","reviewGames","submitReview"].includes(action);
       const accountRequest=playerRequest && clean(body.playerId).startsWith("pin-");
@@ -329,7 +329,7 @@ export function createAPI({ read, save, all, claimSplit, backupService, requireP
           if(player)game.reviewed=(await Promise.all(reviewKeys(game.id,player,hash).map(key=>read("reviews/"+key,null)))).some(Boolean);
         }
         const noShows = [...misses.values()].sort((a,b)=>b.games.length-a.games.length);
-        return json({ sessions: output.sort(scheduleOrder), ...(admin ? { impact: impact.totals(), noShows } : {}) });
+        return json({ sessions: output.sort(scheduleOrder), ...(profile ? {profileName:profile.name} : {}), ...(admin ? { impact: impact.totals(), noShows } : {}) });
       }
       if (action === "rides" || action === "setRide") {
         const id = clean(body.sessionId);

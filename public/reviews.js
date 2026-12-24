@@ -155,7 +155,8 @@ const reviews=(()=>{
   dialog.addEventListener('cancel',e=>{
     if(picker.open){e.preventDefault();picker.open=false;picker.querySelector('summary').focus()}
   });
-  $('pastReviews').onclick=$('writeReview').onclick=()=>open();
+  $('pastReviews').onclick=()=>{$('profileDialog').close();open()};
+  $('writeReview').onclick=()=>open();
   $('reviewClose').onclick=()=>dialog.close();
   async function open(id){
     const token=++formVersion;

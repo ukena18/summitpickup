@@ -101,6 +101,20 @@ test("a player can replace an admin-issued PIN without losing games or changing 
   assert.equal((await call("list",again)).sessions[0].myStatus,"confirmed");
 });
 
+test("name edits follow the signed-in player across devices and leave earlier rosters unchanged",async t=>{
+  const {call,game,adminSecret}=await fixture(t);
+  const first=creds(await call("playerSignup",user));
+  const other=creds(await call("playerLogin",user));
+  await call("register",{...game,...first});
+  assert.equal((await call("playerRename",{...first,playerSecret:randomUUID(),name:"Bad Edit"})).code,401);
+  assert.equal((await call("playerRename",{...first,name:"   "})).code,400);
+  assert.equal((await call("playerRename",{...first,name:"  Ana  Test  "})).name,"Ana Test");
+  assert.equal((await call("list",other)).profileName,"Ana Test");
+  assert.equal((await call("playerLogin",user)).identity.name,"Ana Test");
+  assert.equal((await call("adminRoster",{sessionId:game.sessionId,adminSecret})).players[0].name,user.name);
+  assert.equal((await call("list")).profileName,undefined);
+});
+
 test("repeated wrong PINs pause login and old sessions expire",async t=>{
   const {call,advance}=await fixture(t);
   const a=creds(await call("playerSignup",user));

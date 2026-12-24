@@ -469,6 +469,20 @@ body:has(#adminDrawer[open]){overflow:hidden}
 #profileButton{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px;min-height:40px;white-space:nowrap}
 #profileButton span{max-width:95px;overflow:hidden;text-overflow:ellipsis}
 #profileButton.signed{color:#ffc797;box-shadow:inset 0 0 0 1px #976642}
+.games-layout{min-width:0}
+.games-help{margin-top:18px;color:#e9bb98;font-size:14px}
+.games-help summary{width:fit-content;cursor:pointer;font-weight:650;padding:8px 0}
+.games-help p{margin:2px 0;max-width:68ch}
+.profile-id{display:flex;align-items:center;gap:12px;margin:18px 0;padding:14px;border-radius:14px;background:#362d27}
+#profileInitials{display:grid;place-items:center;flex:0 0 44px;height:44px;border-radius:50%;background:#f2ad7c;color:#241a13;font-weight:800}
+#playerActions{display:grid;gap:3px}
+#playerActions button{display:flex;align-items:center;text-align:left;gap:10px;min-height:46px;padding:10px 12px;background:transparent;color:inherit}
+#playerActions button:hover,#playerActions button:focus-visible{background:#403630}
+#playerActions button::after{content:'›';margin-left:auto;font-size:21px;color:#efba92}
+#playerActions #playerLogout{border-top:1px solid #51453c;border-radius:0;color:#ffb6ab;margin-top:6px}
+#playerActions #playerLogout::after{content:none}
+#playerActions #myGames{flex-wrap:wrap}
+#profileDialog [role="status"]:empty,#profileError:empty{display:none}
 .account-dialog{width:min(420px,calc(100% - 24px));padding:22px;overflow-wrap:anywhere}
 .account-dialog h2{margin:0 30px 12px 0;font-size:22px}
 .account-dialog input{margin-top:6px}

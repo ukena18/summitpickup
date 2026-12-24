@@ -166,8 +166,8 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
   <button type="button" id="nextPhoto" class="photo-next" aria-label="Next photo">›</button>
   <div id="viewerCounter" class="photo-viewer-counter" aria-live="polite"></div>
 </dialog>
-<section id="games" class="hide"><div class="layout"><div><div class="row"><h2 class="section-heading" id="gamesHeading">Upcoming games</h2><button class="secondary" onclick="load()">↻ Refresh</button></div>
-<p class="small muted">Check here before leaving. Only Josh can cancel games.</p><p class="live-label" id="syncStatus" role="status">Updating player counts…</p><div id="gameList" aria-live="polite"><div class="panel">Loading games…</div></div></div><aside class="sidebar"><div class="panel"><h3 style="margin-top:0">Your player profile</h3><input type="hidden" id="playerName"><p class="small muted" id="profileInfo"></p><div class="admin-actions"><button type="button" id="sidebarPin" class="hide">Change PIN</button><button type="button" id="profileAccess">Sign in or create profile</button></div><div id="myStats" class="help">Loading your games…</div><button class="secondary game-review" type="button" id="pastReviews">Review past games</button></div><div class="panel"><strong>How it works</strong><p class="small muted">Browse upcoming games, register to play, or join the waitlist if a game is full. Cancel anytime to free your spot for someone else.</p></div></aside></div></section><section id="admin" class="hide">
+<section id="games" class="hide"><div class="games-layout"><div><div class="row"><h2 class="section-heading" id="gamesHeading">Upcoming games</h2><button class="secondary" onclick="load()">↻ Refresh</button></div>
+<p class="small muted">Check here before leaving. Only Josh can cancel games.</p><p class="live-label" id="syncStatus" role="status">Updating player counts…</p><div id="gameList" aria-live="polite"><div class="panel">Loading games…</div></div></div><details class="games-help"><summary>How it works</summary><p class="small muted">Browse upcoming games, register to play, or join the waitlist if a game is full. Cancel anytime to free your spot for someone else.</p></details></div></section><section id="admin" class="hide">
   <aside id="adminRail" class="panel">
     <button type="button" id="railToggle" aria-controls="adminMenu" aria-expanded="true"><span>Collapse menu</span></button>
     <div class="admin-toolbar" id="adminMenu">
@@ -395,8 +395,20 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
   <button type="button" class="dialog-close" id="closeProfile" aria-label="Close">×</button>
   <h2 id="profileTitle">Your player profile</h2>
   <div id="profileSigned" class="hide">
-    <p id="signedName"></p>
-    <div class="admin-actions" id="playerActions"><button id="myGames">Upcoming games</button><button id="changePin" class="secondary">Change PIN</button><button id="playerLogout" class="secondary">Sign out</button></div>
+    <div class="profile-id"><span id="profileInitials" aria-hidden="true"></span><div><strong id="signedName"></strong><div class="small muted" id="signedPhone"></div></div></div>
+    <div id="playerActions">
+      <button id="editProfileName">Edit name</button>
+      <button id="myGames"><span>Upcoming games</span><span id="myStats" class="pill"></span></button>
+      <button id="pastReviews">Review past games</button>
+      <button id="changePin">Change PIN</button>
+      <button id="playerLogout">Sign out</button>
+    </div>
+    <form id="editNameForm" class="hide">
+      <label>Display name<input id="editedName" autocomplete="name" minlength="2" maxlength="100" required></label>
+      <p class="small muted">This updates your profile and future signups. Existing rosters and reviews keep their original names.</p>
+      <button type="submit">Save name</button>
+      <button type="button" id="cancelName" class="secondary">Back</button>
+    </form>
     <form id="changePinForm" class="hide">
       <p class="small muted">If Josh reset your PIN, enter the one he gave you. Saving signs you out on other devices.</p>
       <label>Current PIN<input id="currentPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required></label>
@@ -432,7 +444,7 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
 <dialog id="registerDialog" aria-labelledby="registerTitle"><button type="button" class="dialog-close" onclick="$('registerDialog').close()" aria-label="Close">×</button><span class="date-chip">YOUR NEXT GAME</span><h2 id="registerTitle">Register to play</h2><p id="registerDetails" class="muted"></p><p id="registerCount" class="help"></p><form id="registerForm"><label for="registerName">Your display name</label><input id="registerName" required minlength="2" maxlength="100" autocomplete="name" placeholder="First name and last initial"><p class="small muted">Your first name and last initial appear on the roster.</p><label for="registerPhone">Contact phone number</label><input id="registerPhone" type="tel" autocomplete="tel" required maxlength="40" aria-describedby="phoneHelp"><p id="phoneHelp" class="small muted">Your number is private. Josh can use it to contact you about this game.</p>
 <p id="policyAgreement" data-version="player-v2">By signing up, you agree to our <a href="/player-policies.html" target="_blank" rel="noopener" aria-label="Player policies (opens in a new tab)">player policies ↗</a>. You must <a href="https://signathing.com/t/8EijTXbfhSDRkVYpzGQpnYW-" target="_blank" rel="noopener noreferrer" aria-label="Sign the waiver (opens in a new tab)">sign the player waiver ↗</a> before you play.</p>
 <p id="registerError" class="dialog-error" role="alert"></p><div class="row"><button type="submit" id="registerSubmit" aria-describedby="policyAgreement">Agree &amp; reserve spot</button><button type="button" class="secondary" onclick="$('registerDialog').close()">Back</button></div></form></dialog><footer><img class="footer-logo" src="/branding/summit-footy.png" alt="Summit County Pickup Soccer"> <span> Install from your browser menu · Live registration requires internet</span> <a class="weather-source" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo ↗</a></footer><script src="/language.js"></script><script src="/game-tools.js"></script><script src="/promotions.js"></script><script src="/game-day.js"></script><script>
-const $=id=>document.getElementById(id), key='summit-soccer-identity';let identity;try{identity=JSON.parse(localStorage.getItem(key))}catch{}if(!identity?.id||!identity?.secret){identity={id:crypto.randomUUID(),secret:crypto.randomUUID()+crypto.randomUUID(),name:''};localStorage.setItem(key,JSON.stringify(identity))} $('playerName').value=identity.name||'';
+const $=id=>document.getElementById(id), key='summit-soccer-identity';let identity;try{identity=JSON.parse(localStorage.getItem(key))}catch{}if(!identity?.id||!identity?.secret){identity={id:crypto.randomUUID(),secret:crypto.randomUUID()+crypto.randomUUID(),name:''};localStorage.setItem(key,JSON.stringify(identity))}
 const today=new Date();let sessions=[];const fmtDate=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 let organizerSecret='',editingId=null,registrationId=null,adminSessions=[];
 function toggleOrganizer(){tab($('admin').classList.contains('hide')?'admin':'games')}function tab(name){if(name==='admin'&&!organizerSecret){$('loginError').textContent='';$('loginDialog').showModal();return;}$('message').textContent='';for(const n of ['home','photos','about','games','admin','support'])$(''+n).classList.toggle('hide',n!==name);for(const n of ['home','photos','about','games']){const b=$(n+'Tab');if(name===n)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}document.dispatchEvent(new CustomEvent('pagechange',{detail:name}));if(name==='home'||name==='games')load(true);if(name!=='admin')window.scrollTo(0,0);const cog=$('adminTab');cog.classList.toggle('is-active',name==='admin');cog.setAttribute('aria-pressed',String(name==='admin'));cog.setAttribute('aria-label',name==='admin'?tr('Return to upcoming games'):tr('Open organizer tools'));cog.title=name==='admin'?tr('Back to games'):tr('Organizer tools')}function message(s){$('message').textContent=tr(s);window.scrollTo({top:0,behavior:'smooth'})}function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -493,7 +505,12 @@ function renderImpact() {
 }
 $('impactPeriod').addEventListener('change', renderImpact);
 document.addEventListener('adminlogout', () => updateImpact(null));
-async function load(quiet=false){if(loading){await loading;return load(quiet)}let finish;loading=new Promise(resolve=>finish=resolve);try{const data=await api({action:'list',playerId:identity.id,playerSecret:identity.secret});sessions=data.sessions||[];
+async function load(quiet=false){if(loading){await loading;return load(quiet)}let finish;loading=new Promise(resolve=>finish=resolve);try{
+  const current=identity;
+  const data=await api({action:'list',playerId:current.id,playerSecret:current.secret});
+  if(current!==identity)return false;
+  if(data.profileName && data.profileName!==identity.name)playerProfiles.syncName(data.profileName);
+  sessions=data.sessions||[];
   if (organizerSecret) {
     const secret = organizerSecret;
     try {
@@ -583,7 +600,7 @@ function render(){
   renderMyMoves(visible);
   $('gamesHeading').textContent=tr('Upcoming games');
   syncGameCards($('gameList'),visible.length?scheduleCards(visible):`<div class="panel empty">⚽<h3>${tr('No upcoming games')}</h3><p>${tr('Check back soon for the next pickup game.')}</p></div>`);
-  gameDay.refresh(visible);const mineCount=visible.filter(s=>s.myStatus&&s.status==='open'&&!s.ended).length;$('myStats').textContent=tr('My signups')+' · '+mineCount+' / '+visible.length;renderAdminGames();
+  gameDay.refresh(visible);const mineCount=visible.filter(s=>s.myStatus&&s.status==='open'&&!s.ended).length;$('myStats').textContent=tr('My signups')+' · '+mineCount;renderAdminGames();
 }
 function adminHour(s,archive,paired){
   const body=archive?`<div class="archive-head"><div><strong>${escapeHTML(s.date)}</strong><p class="small muted" style="margin:5px 0">${escapeHTML(formatGameTime(s.start))}–${escapeHTML(formatGameTime(s.end))} · ${escapeHTML(s.location)}</p></div><span class="pill">${s.attendedCount}/${s.confirmedCount} ${tr('attended')}</span></div><p class="small muted">${s.confirmedCount} ${tr('registered')} · ${s.waitlistCount} ${tr('waitlisted')}</p><button class="secondary" onclick="editGame('${s.id}',true)">${tr('Duplicate game')}</button> <button class="secondary" aria-expanded="false" aria-controls="players-${s.id}" onclick="togglePlayers('${s.id}',true)">${tr('View attendance & players')}</button><div id="players-${s.id}" aria-live="polite"></div>`:`<div>${gameDay.alertBox(s)}<strong>${escapeHTML(s.date)}</strong><p class="small muted" style="margin:5px 0">${escapeHTML(formatGameTime(s.start))}–${escapeHTML(formatGameTime(s.end))} · ${escapeHTML(s.location)} · ${seatCount(s)}</p></div><div class="admin-actions"><button class="secondary" onclick="editGame('${s.id}')">${tr('Edit game & alert')}</button><button class="secondary" onclick="editGame('${s.id}',true)">${tr('Duplicate game')}</button> ${gameSplit.button(s)}<button class="danger" onclick="removeGame('${s.id}')">${tr('Remove')}</button></div><div style="width:100%;margin-top:10px"><button class="secondary" aria-expanded="false" aria-controls="players-${s.id}" onclick="togglePlayers('${s.id}')">${tr('Manage players')} (${s.confirmedCount+s.waitlistCount})</button><div id="players-${s.id}" aria-live="polite"></div></div>`;
@@ -623,7 +640,7 @@ function openRegistration(id){
   if(!identity.profile){playerProfiles.open(id);return}
   if(info.target.myStatus)return;
   $('registerPhone').value=identity.phone;$('registerPhone').readOnly=true;registrationId=info.target.id;$('registerError').textContent='';
-  $('registerName').value=identity.name||$('playerName').value;updateRegistration();$('registerDialog').showModal();
+  $('registerName').value=identity.name||'';updateRegistration();$('registerDialog').showModal();
 }
 function updateRegistration(){
   if(!registrationId)return;

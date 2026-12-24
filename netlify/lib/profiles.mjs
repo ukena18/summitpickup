@@ -45,8 +45,15 @@ export async function profiles(body,ctx){
     return json({players:[...people.values()].sort((a,b)=>a.name.localeCompare(b.name))});
   }
   const changing=action==="playerChangePin";
-  const account=changing?await authenticate(body,ctx):null;
-  if(changing && !account)return json({error:"Sign in again to access your games.",expired:true},401);
+  const editing=changing || action==="playerRename";
+  const account=editing?await authenticate(body,ctx):null;
+  if(editing && !account)return json({error:"Sign in again to access your games.",expired:true},401);
+  if(action==="playerRename"){
+    const name=typeof body.name==="string"?body.name.trim().replace(/\s+/g," "):"";
+    if(name.length<2 || name.length>100)return json({error:"Enter at least two characters."},400);
+    if(!await update(profileKey(account.id),account,{...account,name}))return changed();
+    return json({name});
+  }
   const phone=account?.phone||normalizePhone(body.phone);
   if(!phone)return json({error:"Enter a 10-digit US number, or include + and the country code."},400);
   if(typeof pin!=="string" || !/^\d{4}$/.test(pin))return json({error:"Enter a four-digit PIN."},400);
