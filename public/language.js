@@ -639,7 +639,7 @@ const siteLanguage = (() => {
     "Edit name": ["Editar nombre","Name ändern"],
     "Save name": ["Guardar nombre","Namen speichern"],
     "Name saved.": ["Nombre guardado.","Name gespeichert."],
-    "This updates your profile and future signups. Existing rosters and reviews keep their original names.": ["El cambio se aplica a tu perfil y a futuras inscripciones. Las listas y reseñas existentes conservan el nombre original.","Die Änderung gilt für dein Profil und künftige Anmeldungen. Bestehende Spielerlisteinträge und Bewertungen behalten den bisherigen Namen."],
+    "This updates your profile and upcoming games. Rosters show only your first name and last initial.": ["El cambio se aplica a tu perfil y a los próximos partidos. Las listas solo muestran tu nombre y la inicial de tu apellido.","Die Änderung gilt für dein Profil und kommende Spiele. Die Spielerliste zeigt nur deinen Vornamen und den Anfangsbuchstaben deines Nachnamens."],
     "No players registered.": ["Nadie se ha inscrito.","Keine Anmeldungen."],
     "Change player display name:": ["Nuevo nombre visible","Neuer Anzeigename"],
     "Enter a player name with at least two characters.": ["Ingresa un nombre de al menos dos caracteres.","Gib einen Namen mit mindestens zwei Zeichen ein."],

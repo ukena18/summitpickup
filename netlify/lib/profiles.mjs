@@ -51,7 +51,22 @@ export async function profiles(body,ctx){
   if(action==="playerRename"){
     const name=typeof body.name==="string"?body.name.trim().replace(/\s+/g," "):"";
     if(name.length<2 || name.length>100)return json({error:"Enter at least two characters."},400);
+    const upcoming=(await all("sessions/")).filter(game=>game.status==="open" &&
+      ctx.mountainTimestamp(game.date,game.start)>now());
+    // Older bookings may use a different browser ID. Match the signed-in phone only.
+    const bookings=[];
+    for(const game of upcoming){
+      for(const r of await ctx.roster(game.id)){
+        if(normalizePhone(r.phone)!==account.phone || r.name===name)continue;
+        if(game.splitLock)return changed();
+        bookings.push(r);
+      }
+    }
     if(!await update(profileKey(account.id),account,{...account,name}))return changed();
+    for(const r of bookings){
+      // A simultaneous cancellation or roster move must never be overwritten.
+      if(!await update(ctx.registrationKey(r.sessionId,r.playerId),r,{...r,name}))return changed();
+    }
     return json({name});
   }
   const phone=account?.phone||normalizePhone(body.phone);

@@ -30,6 +30,7 @@ const playerProfiles=(()=>{
       changeMode(false);
       $('pinSaved').textContent=tr('Name saved.');
       $('editProfileName').focus();
+      await load(true);
     }catch(err){$('profileError').textContent=err.message}
     finally{nameForm.inert=false}
   };

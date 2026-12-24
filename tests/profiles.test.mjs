@@ -101,7 +101,7 @@ test("a player can replace an admin-issued PIN without losing games or changing 
   assert.equal((await call("list",again)).sessions[0].myStatus,"confirmed");
 });
 
-test("name edits follow the signed-in player across devices and leave earlier rosters unchanged",async t=>{
+test("name edits follow the signed-in player across devices and abbreviate upcoming roster names",async t=>{
   const {call,game,adminSecret}=await fixture(t);
   const first=creds(await call("playerSignup",user));
   const other=creds(await call("playerLogin",user));
@@ -111,8 +111,34 @@ test("name edits follow the signed-in player across devices and leave earlier ro
   assert.equal((await call("playerRename",{...first,name:"  Ana  Test  "})).name,"Ana Test");
   assert.equal((await call("list",other)).profileName,"Ana Test");
   assert.equal((await call("playerLogin",user)).identity.name,"Ana Test");
-  assert.equal((await call("adminRoster",{sessionId:game.sessionId,adminSecret})).players[0].name,user.name);
+  const roster=await call("adminRoster",{sessionId:game.sessionId,adminSecret});
+  assert.equal(roster.players[0].name,"Ana Test");
+  assert.equal(roster.players[0].displayName,"Ana T.");
+  assert.deepEqual((await call("list")).sessions[0].confirmed,[{name:"Ana T."}]);
   assert.equal((await call("list")).profileName,undefined);
+});
+
+test("renames reach legacy waitlists and both split hours but skip past games and other people",async t=>{
+  const {call,store,game,adminSecret}=await fixture(t);
+  const me=creds(await call("playerSignup",user));
+  await call("register",{...game,...me});
+  const preview=await call("adminSplitPreview",{adminSecret,sessionId:game.sessionId});
+  const split=await call("adminSplitGame",{adminSecret,sessionId:game.sessionId,version:preview.version});
+  assert.ok((await call("adminAddSupervisor",{adminSecret,sessionId:game.sessionId,toId:split.secondId,playerId:me.playerId})).ok);
+  for(const [id,date] of [["past","2030-01-31"],["future","2030-02-03"]]){
+    store.set("sessions/"+id,{id,date,start:"19:00",end:"20:00",status:"open",capacity:2,location:"Gym"});
+    for(const [playerId,phone,status] of [["legacy","9705550101",id==="past"?"confirmed":"waitlist"],["other","9705550123","confirmed"]]){
+      store.set("registrations/"+id+"/"+playerId,{sessionId:id,playerId,phone,status,name:user.name,createdAt:date});
+    }
+  }
+  assert.equal((await call("playerRename",{...me,name:"María Elena López",phone:"9705550123"})).code,200);
+  const {sessions}=await call("list");
+  for(const id of [game.sessionId,split.secondId])
+    assert.equal(sessions.find(s=>s.id===id).confirmed[0].name,"María L.");
+  assert.equal(sessions.find(s=>s.id==="future").waitlist[0].name,"María L.");
+  assert.equal(store.get("registrations/future/other").name,user.name);
+  assert.equal(store.get("registrations/past/legacy").name,user.name);
+  assert.ok(!JSON.stringify(sessions).includes("López"));
 });
 
 test("repeated wrong PINs pause login and old sessions expire",async t=>{

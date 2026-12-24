@@ -135,7 +135,8 @@ export function createAPI({ read, save, all, claimSplit, backupService, requireP
       if (method === "OPTIONS") return json({ ok: true });
       const body = method === "POST" ? JSON.parse(event.body || "{}") : {};
       const action = method === "GET" ? "list" : body.action;
-      const auth={admin:adminOK(body),read,save,all,claimSplit,json,eq,hash,now,recordEvent};
+      const auth={admin:adminOK(body),read,save,all,claimSplit,json,eq,hash,now,recordEvent,
+        mountainTimestamp,roster,registrationKey};
       if(["playerSignup","playerLogin","playerLogout","playerChangePin","playerRename","adminProfiles","adminResetPin"].includes(action))
         return await profiles(body,auth);
       const playerRequest=["list","register","cancel","confirmHour","rides","setRide","reviewGames","submitReview"].includes(action);
