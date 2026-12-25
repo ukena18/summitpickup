@@ -9,7 +9,7 @@ export function publicName(value) {
 
 // Registrations already use international format. Also recognize older US numbers.
 export function numberFor(r){
-  const raw=String(r.phone||"").trim();
+  const raw=String(r.identityPhone||r.phone||"").trim();
   const digits=raw.replace(/\D/g,"");
   if(!/^\d{7,15}$/.test(digits))return "";
   return !raw.startsWith("+") && digits.length===10 ? "1"+digits : digits;

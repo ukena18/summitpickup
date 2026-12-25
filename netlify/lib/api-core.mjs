@@ -2,7 +2,7 @@ import { randomUUID, createHash, timingSafeEqual } from "node:crypto";
 import { supportRequest } from "./support.mjs";
 import { venueRequest } from "./venues.mjs";
 import { contributions } from "./contributions.mjs";
-import { profiles, authenticate, normalizePhone, profileId, profileKey } from "./profiles.mjs";
+import { profiles, authenticate, normalizePhone, profileId, profileKey, historyPhone } from "./profiles.mjs";
 import { recoverSplits, splitGame, paired, registerHour, moveHour } from "./split.mjs";
 import { publicName, reviewKeys, reviewMatches, reviewRequest } from "./reviews.mjs";
 
@@ -77,7 +77,7 @@ function impactReport() {
         p.minutes += minutes(game.end) - minutes(game.start);
         if (tracked) p.tracked++;
         p.visits += attendees.length;
-        for (const r of attendees) p.players.add(r.phone || r.playerId);
+        for (const r of attendees) p.players.add(historyPhone(r) || r.playerId);
         if (tracked) p.breakdown[group] = (p.breakdown[group] ?? 0) + attendees.length;
         else p.breakdown[group] ??= null;
       }
@@ -137,18 +137,18 @@ export function createAPI({ read, save, all, claimSplit, backupService, requireP
       const action = method === "GET" ? "list" : body.action;
       const auth={admin:adminOK(body),read,save,all,claimSplit,json,eq,hash,now,recordEvent,
         mountainTimestamp,roster,registrationKey};
-      if(["playerSignup","playerLogin","playerLogout","playerChangePin","playerRename","adminProfiles","adminResetPin"].includes(action))
+      if(["playerSignup","playerLogin","playerLogout","playerChangePin","playerRename","adminProfiles","adminEditProfile","adminResetPin"].includes(action))
         return await profiles(body,auth);
       const playerRequest=["list","register","cancel","confirmHour","rides","setRide","reviewGames","submitReview"].includes(action);
       const accountRequest=playerRequest && clean(body.playerId).startsWith("pin-");
       const profile=accountRequest ? await authenticate(body,auth) : null;
       if(accountRequest&&!profile)
         return json({error:"Sign in again to access your games.",expired:true},401);
-      const owns=r=>profile ? normalizePhone(r.phone)===profile.phone :
+      const owns=r=>profile ? historyPhone(r)===historyPhone(profile) :
         !!body.playerSecret && r.playerId===body.playerId && eq(r.secretHash,hash(body.playerSecret));
       const claimed=async r=>{
-        const phone=normalizePhone(r.phone);
-        return phone && await read(profileKey(profileId(phone,hash)),null);
+        const phone=historyPhone(r);
+        return phone && (await read(profileKey(profileId(phone,hash)),null))?.pinHash;
       };
       // Existing browser registrations keep their record IDs and attendance history.
       async function ownedRegistration(id){
@@ -247,7 +247,7 @@ export function createAPI({ read, save, all, claimSplit, backupService, requireP
             impact.include(s, confirmed);
             for (const r of confirmed) {
               if (!r.noShow || r.attended !== false) continue;
-              const key = r.phone || r.playerId;
+              const key = historyPhone(r) || r.playerId;
               const entry = misses.get(key) || {games:[]};
               entry.name = r.name;
               if (!entry.games.includes(s.id)) entry.games.push(s.id);
@@ -330,7 +330,7 @@ export function createAPI({ read, save, all, claimSplit, backupService, requireP
           if(player)game.reviewed=(await Promise.all(reviewKeys(game.id,player,hash).map(key=>read("reviews/"+key,null)))).some(Boolean);
         }
         const noShows = [...misses.values()].sort((a,b)=>b.games.length-a.games.length);
-        return json({ sessions: output.sort(scheduleOrder), ...(profile ? {profileName:profile.name} : {}), ...(admin ? { impact: impact.totals(), noShows } : {}) });
+        return json({ sessions: output.sort(scheduleOrder), ...(profile ? {profileName:profile.name,profilePhone:profile.phone} : {}), ...(admin ? { impact: impact.totals(), noShows } : {}) });
       }
       if (action === "rides" || action === "setRide") {
         const id = clean(body.sessionId);
@@ -547,7 +547,8 @@ export function createAPI({ read, save, all, claimSplit, backupService, requireP
         const s = await read(sessionKey(id), null);
         if (!s || s.status !== "open" || now() >= gameEndTimestamp(s))
           return json({ error: "Game not available." }, 404);
-        return await registerHour(s,{phone,playerId},async (target,current)=>{
+        const identityPhone=profile?historyPhone(profile):phone;
+        return await registerHour(s,{phone,identityPhone,playerId},async (target,current)=>{
           const id=target.id;
           const key=registrationKey(id,playerId);
           const existing=await read(key,null);
@@ -564,6 +565,7 @@ export function createAPI({ read, save, all, claimSplit, backupService, requireP
             playerId,
             name,
             phone,
+            ...(identityPhone!==phone?{identityPhone}:{}),
             secretHash: hash(profile?profile.id:playerSecret),
             policyVersion,
             policyAcceptedAt: new Date(now()).toISOString(),

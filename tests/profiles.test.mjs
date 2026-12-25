@@ -141,6 +141,65 @@ test("renames reach legacy waitlists and both split hours but skip past games an
   assert.ok(!JSON.stringify(sessions).includes("López"));
 });
 
+test("admin edits preserve access, prior reviews, attendance and split registrations",async t=>{
+  const {call,game,adminSecret,store,advance}=await fixture(t);
+  const me=creds(await call("playerSignup",user));
+  await call("register",{...game,...me});
+  await call("adminAttendance",{...game,...me,adminSecret,attended:true});
+  advance(2*86400000);
+  assert.ok((await call("submitReview",{...me,sessionId:game.sessionId,rating:5,comment:"Great game!"})).ok);
+  await call("create",{adminSecret,date:"2030-02-05",start:"19:00",end:"21:00",capacity:14,location:"Gym"});
+  const sessionId=(await call("list")).sessions[0].id;
+  await call("register",{...game,...me,sessionId});
+  const preview=await call("adminSplitPreview",{adminSecret,sessionId});
+  const {secondId}=await call("adminSplitGame",{adminSecret,sessionId,version:preview.version});
+  assert.ok((await call("adminAddSupervisor",{adminSecret,sessionId,toId:secondId,playerId:me.playerId})).ok);
+  const edit={originalPhone:user.phone,phone:"970-555-0166",name:"New Name"};
+  assert.equal((await call("adminEditProfile",edit)).code,403);
+  const taken={...user,phone:"9705550199"};
+  await call("playerSignup",taken);
+  assert.equal((await call("adminEditProfile",{...edit,adminSecret,phone:"+1"+taken.phone})).code,409);
+  assert.equal((await call("adminEditProfile",{...edit,adminSecret})).player.phone,"+19705550166");
+  assert.equal((await call("playerLogin",user)).code,403);
+  assert.equal((await call("playerSignup",user)).code,403);
+  const login=await call("playerLogin",{phone:"+1 970 555 0166",pin:user.pin});
+  assert.equal(login.identity.id,me.playerId);
+  assert.equal(login.identity.name,edit.name);
+  const again=creds(login);
+  const games=(await call("list",again)).sessions;
+  assert.equal(games.find(g=>g.id===game.sessionId).reviewed,true);
+  assert.equal((await call("reviewGames",again)).games.length,0);
+  assert.equal(store.get("registrations/"+game.sessionId+"/"+me.playerId).attended,true);
+  for(const id of [sessionId,secondId]){
+    const g=games.find(g=>g.id===id);
+    assert.equal(g.myStatus,"confirmed");
+    assert.equal(g.confirmed[0].name,"New N.");
+    assert.equal((await call("adminRoster",{adminSecret,sessionId:id})).players[0].phone,login.identity.phone);
+  }
+  assert.equal((await call("adminProfiles",{adminSecret})).players.length,2);
+  assert.ok((await call("cancel",{...again,sessionId:secondId})).ok);
+  assert.ok((await call("adminResetPin",{adminSecret,phone:edit.phone,pin:"1111"})).ok);
+  const reset=creds(await call("playerLogin",{phone:edit.phone,pin:"1111"}));
+  assert.equal((await call("list",reset)).sessions.find(g=>g.id===sessionId).myStatus,"confirmed");
+  assert.ok(!JSON.stringify(await call("list")).includes("9705550166"));
+});
+
+test("admin can correct a legacy phone before PIN setup without merging players",async t=>{
+  const {call,game,adminSecret}=await fixture(t);
+  const old={...game,playerId:randomUUID(),playerSecret:randomUUID()};
+  await call("register",old,false);
+  const taken="9705550169";
+  await call("register",{...game,phone:taken,playerId:randomUUID(),playerSecret:randomUUID()},false);
+  const edit={adminSecret,originalPhone:user.phone,name:"Sam Example",phone:"9705550177"};
+  assert.equal((await call("adminEditProfile",{...edit,phone:taken})).code,409);
+  assert.equal((await call("adminEditProfile",edit)).player.active,false);
+  assert.equal((await call("adminProfiles",{adminSecret})).players.length,2);
+  assert.ok((await call("adminResetPin",{...edit,pin:"0045"})).ok);
+  const me=creds(await call("playerLogin",{phone:edit.phone,pin:"0045"}));
+  assert.equal((await call("list",me)).sessions[0].myStatus,"confirmed");
+  assert.ok((await call("cancel",{...me,sessionId:game.sessionId})).ok);
+});
+
 test("repeated wrong PINs pause login and old sessions expire",async t=>{
   const {call,advance}=await fixture(t);
   const a=creds(await call("playerSignup",user));

@@ -14,7 +14,13 @@ export function normalizePhone(value){
 export const profileId=(phone,hash)=>"pin-"+hash(phone);
 export const profileKey=id=>"profiles/"+id;
 const credentials=p=>({name:p.name,phone:p.phone});
-const tokenMatches=(p,secret,{eq,hash,now})=>p?.sessions.some(s=>s.until>now() && eq(s.digest,hash(secret)));
+// The original phone identifies legacy records. Contact numbers can change independently.
+export const historyPhone=r=>normalizePhone(r.identityPhone||r.phone);
+const tokenMatches=(p,secret,{eq,hash,now})=>p?.sessions?.some(s=>s.until>now() && eq(s.digest,hash(secret)));
+async function lookup(phone,{read,hash}){
+  const entry=await read(profileKey(profileId(phone,hash)),null);
+  return entry?.redirect?read(profileKey(entry.redirect),null):entry;
+}
 export async function authenticate(body,ctx){
   if(!/^pin-[a-f0-9]{64}$/.test(body.playerId))return null;
   const p=await ctx.read(profileKey(body.playerId),null);
@@ -38,47 +44,76 @@ export async function profiles(body,ctx){
   if(action==="adminProfiles"){
     const people=new Map();
     for(const r of await all("registrations/")){
-      const phone=normalizePhone(r.phone);
+      const phone=historyPhone(r);
       if(phone)people.set(phone,{phone,name:r.name,active:false});
     }
-    for(const p of await all("profiles/"))people.set(p.phone,{...credentials(p),active:true});
+    for(const p of await all("profiles/")){
+      if(!p.redirect)people.set(historyPhone(p),{...credentials(p),active:!!p.pinHash});
+    }
     return json({players:[...people.values()].sort((a,b)=>a.name.localeCompare(b.name))});
   }
   const changing=action==="playerChangePin";
   const editing=changing || action==="playerRename";
-  const account=editing?await authenticate(body,ctx):null;
+  let account=editing?await authenticate(body,ctx):null;
   if(editing && !account)return json({error:"Sign in again to access your games.",expired:true},401);
-  if(action==="playerRename"){
+  const adminEdit=action==="adminEditProfile";
+  if(adminEdit || action==="playerRename"){
     const name=typeof body.name==="string"?body.name.trim().replace(/\s+/g," "):"";
     if(name.length<2 || name.length>100)return json({error:"Enter at least two characters."},400);
+    const phone=adminEdit?normalizePhone(body.phone):account.phone;
+    const source=adminEdit?normalizePhone(body.originalPhone):account.phone;
+    if(!source||!phone)return json({error:"Enter a 10-digit US number, or include + and the country code."},400);
+    if(adminEdit)account=await lookup(source,ctx);
+    if(account && source!==account.phone)return changed();
+    const id=account?.id||profileId(source,hash);
+    const original=account?historyPhone(account):source;
+    const numberChanged=source!==phone;
+    const conflict=()=>json({error:"That number belongs to another player."},409);
+    const destination=profileKey(profileId(phone,hash));
+    const reservation=numberChanged?await read(destination,null):null;
+    if(reservation && (reservation.redirect||reservation.id)!==id)return conflict();
+    if(!account || numberChanged){
+      const records=await all("registrations/");
+      if(!account && !records.some(r=>historyPhone(r)===source))return changed();
+      if(records.some(r=>normalizePhone(r.phone)===phone && historyPhone(r)!==original))return conflict();
+    }
     const upcoming=(await all("sessions/")).filter(game=>game.status==="open" &&
-      ctx.mountainTimestamp(game.date,game.start)>now());
-    // Older bookings may use a different browser ID. Match the signed-in phone only.
+      ctx.mountainTimestamp(game.date,game.end)>now());
     const bookings=[];
     for(const game of upcoming){
       for(const r of await ctx.roster(game.id)){
-        if(normalizePhone(r.phone)!==account.phone || r.name===name)continue;
+        if(historyPhone(r)!==original)continue;
+        const nextName=ctx.mountainTimestamp(game.date,game.start)>now()?name:r.name;
+        if(r.name===nextName && normalizePhone(r.phone)===phone)continue;
         if(game.splitLock)return changed();
-        bookings.push(r);
+        bookings.push([r,{...r,name:nextName,phone,identityPhone:original}]);
       }
     }
-    if(!await update(profileKey(account.id),account,{...account,name}))return changed();
-    for(const r of bookings){
+    // Reserve the login key before updating the account. Old aliases cannot log in.
+    if(numberChanged && !reservation && !await update(destination,null,{redirect:id}))return conflict();
+    const next={...account,id,name,phone,identityPhone:original};
+    if(!await update(profileKey(id),account,next))return changed();
+    for(const [r,updated] of bookings){
       // A simultaneous cancellation or roster move must never be overwritten.
-      if(!await update(ctx.registrationKey(r.sessionId,r.playerId),r,{...r,name}))return changed();
+      if(!await update(ctx.registrationKey(r.sessionId,r.playerId),r,updated))return changed();
+    }
+    if(adminEdit){
+      await recordEvent("Player profile edited","organizer",{playerId:id,numberChanged});
+      return json({player:{name,phone,active:!!next.pinHash}});
     }
     return json({name});
   }
   const phone=account?.phone||normalizePhone(body.phone);
   if(!phone)return json({error:"Enter a 10-digit US number, or include + and the country code."},400);
   if(typeof pin!=="string" || !/^\d{4}$/.test(pin))return json({error:"Enter a four-digit PIN."},400);
-  const id=profileId(phone,hash), key=profileKey(id);
-  const previous=account||await read(key,null);
+  const previous=account||await lookup(phone,ctx);
+  if(previous && previous.phone!==phone)return json({error:"Check your phone number and PIN."},403);
+  const id=previous?.id||profileId(phone,hash), key=profileKey(id);
   const reset=action==="adminResetPin";
   let p;
   if(action==="playerLogin" || changing){
     const denied=()=>json({error:changing?"Check your current PIN.":"Check your phone number and PIN."},403);
-    if(!previous)return denied();
+    if(!previous?.pinHash)return denied();
     const instant=now();
     const throttled=()=>json({error:"Too many attempts. Try again in 15 minutes."},429);
     if(previous.lockedUntil>instant)return throttled();
@@ -100,14 +135,15 @@ export async function profiles(body,ctx){
       return json({ok:true});
     }
   }else{
-    if(previous&&!reset)return json({error:"This number has a profile. Sign in or ask Josh to reset your PIN."},409);
-    const old=previous?[]:(await all("registrations/")).filter(r=>normalizePhone(r.phone)===phone);
+    if(previous?.pinHash&&!reset)return json({error:"This number has a profile. Sign in or ask Josh to reset your PIN."},409);
+    const original=previous?historyPhone(previous):phone;
+    const old=previous?.pinHash?[]:(await all("registrations/")).filter(r=>historyPhone(r)===original);
     if(!reset && old.length && !old.some(r=>body.playerSecret && !r.playerId.startsWith("pin-") && r.playerId===body.playerId && eq(r.secretHash,hash(body.playerSecret))))
       return json({error:"Use your original signup browser or ask Josh to set your PIN."},409);
     const name=reset?(previous?.name||old.at(-1)?.name):body.name;
     if(typeof name!=="string"||name.trim().length<2||name.length>100)return json({error:"Enter at least two characters."},400);
     const salt=randomUUID();
-    p={id,name:name.trim(),phone,salt,pinHash:await pinHash(pin,salt),sessions:[]};
+    p={id,name:name.trim(),phone,identityPhone:original,salt,pinHash:await pinHash(pin,salt),sessions:[]};
   }
   if(reset){
     if(!await update(key,previous,p))return changed();

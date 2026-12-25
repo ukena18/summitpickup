@@ -432,6 +432,18 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
   </div>
   <p role="alert" id="profileError"></p>
 </dialog>
+<dialog id="editPlayerDialog" class="account-dialog" aria-labelledby="editPlayerTitle">
+  <button type="button" class="dialog-close" id="closePlayerEdit" aria-label="Close">×</button>
+  <h2 id="editPlayerTitle">Edit player profile</h2>
+  <form id="adminProfileForm" autocomplete="off">
+    <label>Display name<input id="adminProfileName" required minlength="2" maxlength="100"></label>
+    <label>Contact phone number<input id="adminProfilePhone" type="tel" required maxlength="40"></label>
+    <p class="small muted">Verify the new number with the player. They’ll use it with their current PIN. Existing signups and past games stay linked.</p>
+    <p role="alert" id="playerEditError"></p>
+    <button type="submit">Save changes</button>
+    <button type="button" id="cancelPlayerEdit" class="secondary">Cancel</button>
+  </form>
+</dialog>
 <dialog id="resetPinDialog" class="account-dialog" aria-labelledby="resetPinTitle">
   <button type="button" class="dialog-close" id="closeResetPin" aria-label="Close">×</button>
   <h2 id="resetPinTitle">Set a new PIN</h2><p id="resetPerson"></p>
@@ -509,7 +521,8 @@ async function load(quiet=false){if(loading){await loading;return load(quiet)}le
   const current=identity;
   const data=await api({action:'list',playerId:current.id,playerSecret:current.secret});
   if(current!==identity)return false;
-  if(data.profileName && data.profileName!==identity.name)playerProfiles.syncName(data.profileName);
+  if(data.profileName && (data.profileName!==identity.name || data.profilePhone!==identity.phone))
+    playerProfiles.syncName(data.profileName,data.profilePhone);
   sessions=data.sessions||[];
   if (organizerSecret) {
     const secret = organizerSecret;

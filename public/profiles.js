@@ -11,7 +11,7 @@ const playerProfiles=(()=>{
     changeForm.classList.toggle('hide',!show);
     if(show)$('currentPin').focus();
   }
-  function syncName(name){setIdentity({...identity,name})}
+  function syncName(name,phone=identity.phone){setIdentity({...identity,name,phone})}
   $('editProfileName').onclick=()=>{
     changeMode(false,true);
     $('editedName').value=identity.name;
@@ -141,6 +141,32 @@ const playerProfiles=(()=>{
   window.addEventListener('storage',e=>{
     if(e.key===key && e.newValue!==JSON.stringify(identity))location.reload();
   });
+  const editor=$('editPlayerDialog'),editForm=$('adminProfileForm');
+  let editing=null;
+  $('cancelPlayerEdit').onclick=$('closePlayerEdit').onclick=()=>editor.close();
+  editor.onclose=()=>{editing=null;editForm.reset();$('playerEditError').textContent=''};
+  editForm.onsubmit=async e=>{
+    e.preventDefault();
+    if(!organizerSecret||!editing||editForm.inert)return;
+    const original=editing;
+    editForm.inert=true;
+    try{
+      const {player}=await api({action:'adminEditProfile',adminSecret:organizerSecret,originalPhone:original.phone,
+        name:$('adminProfileName').value,phone:$('adminProfilePhone').value});
+      if(!organizerSecret)return;
+      if(editing===original)editor.close();
+      $('profileSearch').value='';
+      await fetchPlayers();
+      if(!organizerSecret)return;
+      $('profileAdminStatus').textContent=player.name+' · '+tr('Profile updated.');
+      await load(true);
+      if(organizerSecret)for(const id of Object.keys(playerRosters)){
+        if($('players-'+id)?.previousElementSibling?.getAttribute('aria-expanded')==='true')
+          managePlayers(id,adminSessions.some(g=>g.id===id&&g.archived));
+      }
+    }catch(err){if(editing===original)$('playerEditError').textContent=err.message}
+    finally{editForm.inert=false}
+  };
   function showPlayers(){
     const list=$('profileList'),q=$('profileSearch').value.trim().toLowerCase();
     const digits=q.replace(/\D/g,'');
@@ -158,7 +184,18 @@ const playerProfiles=(()=>{
         $('pinError').textContent='';
         reset.showModal();$('newPin').focus();
       };
-      row.append(name,button);list.append(row);
+      const actions=document.createElement('div'),edit=document.createElement('button');
+      edit.textContent=tr('Edit profile');
+      edit.onclick=()=>{
+        editing=p;
+        $('adminProfileName').value=p.name;
+        $('adminProfilePhone').value=p.phone;
+        editor.showModal();
+        $('adminProfileName').focus();
+      };
+      actions.className='admin-actions';
+      actions.append(edit,button);
+      row.append(name,actions);list.append(row);
     }
     if(!list.childElementCount)list.textContent=tr('No matching players.');
   }
@@ -193,7 +230,7 @@ const playerProfiles=(()=>{
     finally{button.disabled=false}
   };
   document.addEventListener('adminlogout',()=>{
-    version++;people=[];reset.close();$('profileList').replaceChildren();
+    version++;people=[];reset.close();editor.close();$('profileList').replaceChildren();
     $('profileSearch').value=$('profileAdminStatus').textContent='';
   });
   document.addEventListener('languagechange',()=>{draw();if(organizerSecret)showPlayers()});
