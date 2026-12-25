@@ -279,6 +279,7 @@ test("player and admin schedules put active games first and recent results last"
   }));
   const handler = createAPI({
     now:()=>Date.parse("2026-12-22T20:00:00-07:00"),
+    read:async()=>null,
     all:async prefix=>prefix==="sessions/" ? games : []
   });
   for (const action of ["list","adminList"]) {
@@ -339,6 +340,7 @@ test("impact is admin-only and counts ended games and recorded visits by year", 
   const player = {status:"confirmed", attended:true, phone:"+19705550100", playerId:"first", createdAt:"2025-12-01"};
   const handler = createAPI({
     now: () => Date.parse("2026-01-05T02:30:00Z"),
+    read:async()=>null,
     all: async prefix => {
       if (prefix==="sessions/") return games;
       if (prefix==="registrations/1/") return [

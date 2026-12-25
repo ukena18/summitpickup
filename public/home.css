@@ -351,6 +351,26 @@ html:not(:lang(en)) :is(h1,h2,h3,button,.pill,.impact-stats dt,.home-primary,.ho
 .split-signup{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;color:#f5c39e;font-size:14px}
 .hour-heading{font-size:clamp(17px,4.5cqi,21px)}
 .admin-hour{margin-top:14px;padding-top:14px;border-top:1px solid #59493f}
+#adminGames .game-summary{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:#302a27;color:#fcece2;border:1px solid #554940;border-radius:14px;padding:15px 17px;margin:10px 0;line-height:1.45;font-weight:500;overflow-wrap:anywhere}
+#adminGames .game-summary:hover,#adminGames .game-summary:focus-visible{background:#3a302a;border-color:#eaa572}
+.game-summary>span:last-child{font-size:26px;color:#ffb57e}
+.game-summary strong{font-size:16px;margin-right:6px}
+.summary-venue{display:block;color:#d6c6bc;font-size:14px;margin:5px 0 8px}
+.summary-time{display:flex;align-items:center;gap:2px 12px;flex-wrap:wrap;font-size:14px;font-variant-numeric:tabular-nums}
+.summary-time+.summary-time{border-top:1px solid #544740;padding-top:7px;margin-top:7px}
+.summary-time span{color:#ffc497;font-size:13px}
+#backToGames{margin-bottom:12px}
+#policiesPanel h2{margin:0}
+#policiesForm{max-width:840px}
+#policiesPanel details{padding:12px 14px;border:1px solid #574b43;background:#211d1b;border-radius:12px;margin:8px 0}
+#policiesPanel summary{cursor:pointer;font-weight:650;color:#ffcca5;overflow-wrap:anywhere}
+#policiesPanel details label{display:block;margin:14px 0}
+#policiesPanel textarea{display:block;width:100%;min-height:110px;resize:vertical;background:#191715;border:1px solid #64574e;padding:12px;border-radius:10px;color:inherit;font:inherit;font-weight:400;line-height:1.5;margin-top:5px}
+#policyPreview{line-height:1.6;overflow-wrap:anywhere}
+#policyPreview h2{font-size:18px;color:#ffcca5;margin:18px 0 0}
+#policyPreview p{margin:4px 0 12px}
+#policiesForm .admin-actions{margin-top:16px;flex-wrap:wrap}
+#policyError{color:#ffbc9b}
 .admin-actions .move-player{color:#ffd0a9;background:#473628}
 #swapPlayer{width:100%;padding:12px;background:#1d1918;color:#ffe6d4;font:inherit;border:1px solid #77563e;border-radius:10px;margin-top:8px}
 #moveDialog{overflow-wrap:anywhere}

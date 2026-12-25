@@ -8,6 +8,7 @@
     overviewButton:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
     scheduleButton:'M3 5h18v16H3z M3 10h18 M7 3v4 M17 3v4 M12 13v5 M9.5 15.5h5',
     profilesButton:'M16 21v-2a6 6 0 0 0-12 0v2 M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M18 8v6 M15 11h6',
+    policiesButton:'M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5',
     libraryButton:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
     impactButton:'M3 20h18 M6 16v-4 M12 16V4 M18 16V8',
     reportsButton:'M6 3h12v18H6z M9 8h6 M9 12h6 M9 16h4',

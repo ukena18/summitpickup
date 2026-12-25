@@ -175,6 +175,7 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
   <button type="button" aria-pressed="true" aria-controls="adminOverview" id="overviewButton">Overview</button>
   <button type="button" aria-pressed="false" aria-controls="schedulePanel" id="scheduleButton">Schedule a game</button>
   <button type="button" aria-pressed="false" aria-controls="profilesPanel" id="profilesButton">Player profiles</button>
+  <button type="button" aria-pressed="false" aria-controls="policiesPanel" id="policiesButton">Player policies</button>
   <button type="button" aria-pressed="false" aria-controls="libraryPanel" id="libraryButton">Locations</button>
   <button type="button" aria-pressed="false" aria-controls="impactPanel" id="impactButton">Nonprofit impact</button>
   <button type="button" aria-pressed="false" aria-controls="reportsPanel" id="reportsButton">Reports</button>
@@ -196,6 +197,26 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
       </div>
       <p class="muted">Plan games, set capacity, and keep the group organized.</p>
     </div>
+<section id="policiesPanel" class="panel hide">
+  <div class="row"><h2>Player policies</h2><a href="/player-policies.html" target="_blank" rel="noopener">View current policies ↗</a></div>
+  <p class="small muted">Players agree to these rules when signing up. The separate waiver stays unchanged.</p>
+  <p id="policiesStatus" role="status"></p>
+  <form id="policiesForm" class="hide">
+    <div class="row">
+      <label>Policy language<select id="policyLocale"><option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option></select></label>
+      <button type="button" id="policyPreviewButton" class="secondary">Preview</button>
+    </div>
+    <p class="small muted">Editing a rule in English clears its translations. Add Spanish and German before publishing or that rule will appear in English.</p>
+    <div id="policyRows"></div>
+    <div id="policyPreview" class="hide"></div>
+    <div class="admin-actions">
+      <button type="button" id="addPolicy" class="secondary">+ Add rule</button>
+      <button type="button" id="discardPolicy" class="secondary">Discard changes</button>
+      <button id="publishPolicy" type="submit">Publish changes</button>
+    </div>
+    <p role="alert" id="policyError"></p>
+  </form>
+</section>
 <section id="profilesPanel" class="panel hide">
   <h2>Player profiles</h2>
   <p class="small muted">Verify the player’s identity before setting a PIN. A reset signs them out on every device and keeps their games.</p>
@@ -320,7 +341,7 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
 <label for="location">Location</label><input id="location" value="Frisco school gym" required list="venueChoices"><datalist id="venueChoices"><option value="Summit High School Indoor Turf Field"></option><option value="Peninsula Multi-Purpose Field, Frisco"></option></datalist><label for="venue">Field type</label><select id="venue"><option value="auto">Detect from location</option><option value="indoor">Indoor</option><option value="outdoor">Outdoor</option></select>
 <label for="gameAlert">Game alert</label><select id="gameAlert"><option value="normal">On schedule</option><option value="watch">Weather watch</option><option value="snow">Cancelled due to snow</option><option value="cancelled">Game cancelled</option><option value="notice">Organizer update</option></select>
 <label for="gameNote">Public note (100 characters)</label><input id="gameNote" maxlength="100">
-<p class="small muted">Cancellations close signups and keep the roster. Choose On schedule to reopen.</p><p><button type="submit" id="saveGame">Publish game</button> <button type="button" id="cancelCopy" class="secondary hide" onclick="resetEditor();selectAdminPanel($('overviewButton'))">Cancel</button> <button type="button" id="cancelEdit" class="secondary hide" onclick="resetEditor();selectAdminPanel($('overviewButton'))">Cancel edit</button></p></form></div><div id="adminOverview"><div class="panel"><h3 style="margin-top:0">Manage scheduled games</h3><div id="adminGames"><p class="muted">No games loaded yet.</p></div></div><div class="panel"><h3 style="margin-top:0">Game archive & attendance</h3><p class="small muted">Past games are kept here. Check who actually showed up and see your attendance totals.</p><details id="missedGames"><summary>No-show tracking</summary>
+<p class="small muted">Cancellations close signups and keep the roster. Choose On schedule to reopen.</p><p><button type="submit" id="saveGame">Publish game</button> <button type="button" id="cancelCopy" class="secondary hide" onclick="resetEditor();selectAdminPanel($('overviewButton'))">Cancel</button> <button type="button" id="cancelEdit" class="secondary hide" onclick="resetEditor();selectAdminPanel($('overviewButton'))">Cancel edit</button></p></form></div><div id="adminOverview"><div class="panel"><h3 style="margin-top:0">Manage scheduled games</h3><div id="adminGames"><p class="muted">No games loaded yet.</p></div></div><div class="panel" id="archiveGamesPanel"><h3 style="margin-top:0">Game archive & attendance</h3><p class="small muted">Past games are kept here. Check who actually showed up and see your attendance totals.</p><details id="missedGames"><summary>No-show tracking</summary>
 <p class="small muted">Only confirmed players marked as no-shows after completed games count. Two or more are flagged. Players are matched by phone or browser ID.</p>
 <div id="missedList"></div></details><div id="archiveGames"><p class="muted">Log in to load archived games.</p></div></div></div><div id="auditList" class="panel hide" aria-live="polite"></div></div></section><section id="support" class="hide"></section></main>
 <dialog id="loginDialog" aria-labelledby="loginTitle"><button type="button" class="dialog-close" onclick="$('loginDialog').close()" aria-label="Close">×</button><h2 id="loginTitle">Admin</h2><p class="muted">Enter your password to manage games and attendance.</p><form id="loginForm"><label for="adminSecret">Password</label><input id="adminSecret" type="password" autocomplete="current-password" required><p id="loginError" class="dialog-error" role="alert"></p><div class="row"><button type="submit" id="unlockButton">Log in</button></div></form></dialog>
@@ -524,6 +545,7 @@ async function load(quiet=false){if(loading){await loading;return load(quiet)}le
   if(data.profileName && (data.profileName!==identity.name || data.profilePhone!==identity.phone))
     playerProfiles.syncName(data.profileName,data.profilePhone);
   sessions=data.sessions||[];
+  latestPolicyVersion=data.policyVersion;
   if (organizerSecret) {
     const secret = organizerSecret;
     try {
@@ -619,7 +641,25 @@ function adminHour(s,archive,paired){
   const body=archive?`<div class="archive-head"><div><strong>${escapeHTML(s.date)}</strong><p class="small muted" style="margin:5px 0">${escapeHTML(formatGameTime(s.start))}–${escapeHTML(formatGameTime(s.end))} · ${escapeHTML(s.location)}</p></div><span class="pill">${s.attendedCount}/${s.confirmedCount} ${tr('attended')}</span></div><p class="small muted">${s.confirmedCount} ${tr('registered')} · ${s.waitlistCount} ${tr('waitlisted')}</p><button class="secondary" onclick="editGame('${s.id}',true)">${tr('Duplicate game')}</button> <button class="secondary" aria-expanded="false" aria-controls="players-${s.id}" onclick="togglePlayers('${s.id}',true)">${tr('View attendance & players')}</button><div id="players-${s.id}" aria-live="polite"></div>`:`<div>${gameDay.alertBox(s)}<strong>${escapeHTML(s.date)}</strong><p class="small muted" style="margin:5px 0">${escapeHTML(formatGameTime(s.start))}–${escapeHTML(formatGameTime(s.end))} · ${escapeHTML(s.location)} · ${seatCount(s)}</p></div><div class="admin-actions"><button class="secondary" onclick="editGame('${s.id}')">${tr('Edit game & alert')}</button><button class="secondary" onclick="editGame('${s.id}',true)">${tr('Duplicate game')}</button> ${gameSplit.button(s)}<button class="danger" onclick="removeGame('${s.id}')">${tr('Remove')}</button></div><div style="width:100%;margin-top:10px"><button class="secondary" aria-expanded="false" aria-controls="players-${s.id}" onclick="togglePlayers('${s.id}')">${tr('Manage players')} (${s.confirmedCount+s.waitlistCount})</button><div id="players-${s.id}" aria-live="polite"></div></div>`;
   return `<div class="${paired?'admin-hour':'admin-card'} ${archive?'archive-card':'row'}">${body}</div>`;
 }
+let managedId=null;
+function manageGame(id){
+  managedId=id;
+  renderAdminGames();
+  const target=id?$('backToGames'):$('adminGames').querySelector('.game-summary');
+  target?.focus({preventScroll:true});
+  $('adminGames').scrollIntoView({block:'nearest'});
+}
+function gameSummary(game,other){
+  const hours=other?[game,other]:[game];
+  return `<button type="button" class="game-summary" onclick="manageGame('${game.id}')">
+    <span><strong>${escapeHTML(game.date)}</strong> ${other?'<span class="split-label">'+tr('Game split')+'</span>':''}
+    <span class="summary-venue">${escapeHTML(game.location)}</span>
+    ${hours.map(s=>`<span class="summary-time">${formatGameTime(s.start)} – ${formatGameTime(s.end)} <span>${s.status==='cancelled'?tr('Cancelled'):seatCount(s)}${s.waitlistCount?' · '+s.waitlistCount+' '+tr('waitlisted'):''}</span></span>`).join('')}
+    </span><span aria-hidden="true">›</span></button>`;
+}
 function renderAdminGames(){
+  if(managedId && !adminSessions.some(s=>s.id===managedId&&!s.archived))managedId=null;
+  $('archiveGamesPanel').classList.toggle('hide',!!managedId);
   for(const archive of [false,true]){
     const container=$(archive?'archiveGames':'adminGames');
     const games=adminSessions.filter(g=>!!g.archived===archive);
@@ -627,11 +667,14 @@ function renderAdminGames(){
     const seconds=new Set(games.map(g=>g.secondHourId));
     const html=games.filter(g=>!seconds.has(g.id)).map(g=>{
       const other=games.find(s=>s.id===g.secondHourId);
+      if(!archive && !managedId)return gameSummary(g,other);
+      if(!archive && managedId!==g.id && managedId!==other?.id)return '';
       if(!other)return adminHour(g,archive,false);
       return `<section class="admin-card admin-pair"><strong class="split-label">${tr('Game split')} · ${formatGameTime(g.start)} – ${formatGameTime(other.end)}</strong>
         ${adminHour(g,archive,true)}${adminHour(other,archive,true)}</section>`;
     }).join('');
-    syncGameCards(container,html||'<p class="muted">'+tr(archive?'No archived games yet. Games move here 4 days after their scheduled end.':'No scheduled games. Add your next one above.')+'</p>');
+    const back=!archive && managedId?`<button class="secondary" id="backToGames" onclick="manageGame(null)">‹ ${tr('Back to games')}</button>`:'';
+    syncGameCards(container,back+html||'<p class="muted">'+tr(archive?'No archived games yet. Games move here 4 days after their scheduled end.':'No scheduled games. Add your next one above.')+'</p>');
   }
 }
 function signupInfo(id){
@@ -646,12 +689,15 @@ function signupInfo(id){
   const target=assigned||open.find(g=>g.confirmedCount<g.capacity)||open[0];
   return {target,first,second,full:target.confirmedCount>=target.capacity,blocked:hours.some(g=>g.myStatus&&g.status==='open')};
 }
+let latestPolicyVersion='player-v2';
 function openRegistration(id){
   const info=signupInfo(id);
   if(!info)return;
   if(info.second && info.blocked){message(tr('Already signed up. Only Josh can change your hour.'));return}
   if(!identity.profile){playerProfiles.open(id);return}
   if(info.target.myStatus)return;
+  $('policyAgreement').dataset.version=latestPolicyVersion;
+  $('policyAgreement').querySelector('a').href='/player-policies.html?version='+encodeURIComponent(latestPolicyVersion);
   $('registerPhone').value=identity.phone;$('registerPhone').readOnly=true;registrationId=info.target.id;$('registerError').textContent='';
   $('registerName').value=identity.name||'';updateRegistration();$('registerDialog').showModal();
 }
@@ -676,6 +722,7 @@ const adminButtons = document.querySelectorAll('#admin .support-tabs button');
 let auditRequest = 0;
 function selectAdminPanel(selected) {
   auditRequest++;
+  if(managedId){managedId=null;renderAdminGames()}
   for (const button of adminButtons) {
     const active = button === selected;
     button.setAttribute('aria-pressed', String(active));
@@ -739,6 +786,11 @@ function togglePlayers(id,archive=false){
   button.setAttribute('aria-expanded','true');
   return managePlayers(id,archive);
 }
+function agreedRules(player){
+  if(!player.policyAcceptedAt || !/^(player-v2|rules-[0-9a-f-]{36})$/.test(player.policyVersion))return '';
+  const date=new Date(player.policyAcceptedAt).toLocaleDateString(siteLanguage.locale,{timeZone:'America/Denver'});
+  return ` · <a href="/player-policies.html?version=${player.policyVersion}" target="_blank" rel="noopener" title="${escapeHTML(date)}">${tr('Agreed rules ↗')}</a>`;
+}
 async function managePlayers(id,archive=false){
   const box=$('players-'+id);if(!box)return;
   if(!organizerSecret || box.previousElementSibling.getAttribute('aria-expanded')!=='true')return;
@@ -749,7 +801,7 @@ async function managePlayers(id,archive=false){
   try{
     const {players}=await api({action:'adminRoster',adminSecret:organizerSecret,sessionId:id});
     if(!current())return;
-    box.innerHTML=players.length?'<p class="small muted">'+(archive?tr('Check the players who attended this game. These records are saved.'):tr('Edit player names, remove registrations, or mark attendance.'))+'</p>'+players.map(p=>`<div class="attendance-player"><div class="attendance-name"><strong>${escapeHTML(p.displayName)}</strong> <span class="small muted">(${escapeHTML(tr(p.substitute?'substitute':p.status))})</span><div class="player-contact">${/^\+[1-9]\d{7,14}$/.test(p.phone||'') ? `<a href="tel:${p.phone}">${p.phone}</a>` : tr('No phone on file')}</div></div><div class="admin-actions">${p.status==='confirmed'?`<select class="attendance-select" aria-label="${tr('Attendance')} · ${escapeHTML(p.displayName)}" onchange="this.disabled=true;setAttendance('${id}',${escapeHTML(JSON.stringify(p.playerId))},this.value)">
+    box.innerHTML=players.length?'<p class="small muted">'+(archive?tr('Check the players who attended this game. These records are saved.'):tr('Edit player names, remove registrations, or mark attendance.'))+'</p>'+players.map(p=>`<div class="attendance-player"><div class="attendance-name"><strong>${escapeHTML(p.displayName)}</strong> <span class="small muted">(${escapeHTML(tr(p.substitute?'substitute':p.status))})</span><div class="player-contact">${/^\+[1-9]\d{7,14}$/.test(p.phone||'') ? `<a href="tel:${p.phone}">${p.phone}</a>` : tr('No phone on file')}${agreedRules(p)}</div></div><div class="admin-actions">${p.status==='confirmed'?`<select class="attendance-select" aria-label="${tr('Attendance')} · ${escapeHTML(p.displayName)}" onchange="this.disabled=true;setAttendance('${id}',${escapeHTML(JSON.stringify(p.playerId))},this.value)">
 <option value="">${tr('Unmarked')}</option><option value="present" ${p.attended?'selected':''}>${tr('Attended')}</option>
 ${adminSessions.some(g=>g.id===id && g.ended && g.status==='open')||p.noShow?`<option value="missed" ${p.noShow?'selected':''}>${tr('No-show')}</option>`:''}</select>`:''}${archive?'':`${gameSplit.moveButton(id,p)}<button class="secondary" onclick="editPlayer('${id}',${escapeHTML(JSON.stringify(p.playerId))})">${tr('Edit name')}</button><button class="danger" onclick="removePlayer('${id}',${escapeHTML(JSON.stringify(p.playerId))})">${tr('Remove')}</button>`}</div></div>`).join(''):'<p class="muted">'+tr('No players registered.')+'</p>';
     playerRosters[id]=players.map(({playerId,name,displayName})=>({playerId,name,displayName}));
@@ -810,7 +862,7 @@ document.addEventListener('languagechange', () => {
   updateRegistration();
   load(true);
 });
-</script><script src="/profiles.js"></script><script>
+</script><script src="/policies.js"></script><script src="/profiles.js"></script><script>
 $('date').value=fmtDate(today);if(gameTools.linkedId())tab('games');else load(true);const homeVisible=()=>!document.hidden&&!$('home').classList.contains('hide');setInterval(()=>{if(homeVisible())load(true)},60000);const scheduleVisible=()=>!document.hidden&&(!$('games').classList.contains('hide')||!$('admin').classList.contains('hide'));setInterval(()=>{if(scheduleVisible())load(true)},15000);document.addEventListener('visibilitychange',()=>{if(scheduleVisible()||homeVisible())load(true)});window.addEventListener('online',()=>{if(scheduleVisible()||homeVisible())load(true)});if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 </script><script src="/home.js" defer></script><script src="/invoice.js" defer></script><script src="/reports.js"></script><script src="/split.js"></script><script src="/reviews.js"></script><script src="/admin-menu.js"></script><script src="/locations.js"></script><script src="/support.js" defer></script></body></html>
 

@@ -6,8 +6,7 @@ import { profiles, authenticate, normalizePhone, profileId, profileKey, historyP
 import { recoverSplits, splitGame, paired, registerHour, moveHour } from "./split.mjs";
 import { publicName, reviewKeys, reviewMatches, reviewRequest } from "./reviews.mjs";
 
-// Bump with the signup notice in public/index.html when terms change.
-const policyVersion = "player-v2";
+import {currentPolicies,policies} from "./policies.mjs";
 const hash = (s) => createHash("sha256").update(String(s)).digest("hex");
 const eq = (a, b) => {
   const x = Buffer.from(String(a));
@@ -137,6 +136,7 @@ export function createAPI({ read, save, all, claimSplit, backupService, requireP
       const action = method === "GET" ? "list" : body.action;
       const auth={admin:adminOK(body),read,save,all,claimSplit,json,eq,hash,now,recordEvent,
         mountainTimestamp,roster,registrationKey};
+      if(action==="getPolicies"||action==="adminPublishPolicies")return await policies(body,auth);
       if(["playerSignup","playerLogin","playerLogout","playerChangePin","playerRename","adminProfiles","adminEditProfile","adminResetPin"].includes(action))
         return await profiles(body,auth);
       const playerRequest=["list","register","cancel","confirmHour","rides","setRide","reviewGames","submitReview"].includes(action);
@@ -330,7 +330,7 @@ export function createAPI({ read, save, all, claimSplit, backupService, requireP
           if(player)game.reviewed=(await Promise.all(reviewKeys(game.id,player,hash).map(key=>read("reviews/"+key,null)))).some(Boolean);
         }
         const noShows = [...misses.values()].sort((a,b)=>b.games.length-a.games.length);
-        return json({ sessions: output.sort(scheduleOrder), ...(profile ? {profileName:profile.name,profilePhone:profile.phone} : {}), ...(admin ? { impact: impact.totals(), noShows } : {}) });
+        return json({ sessions: output.sort(scheduleOrder), policyVersion:(await currentPolicies(read)).version, ...(profile ? {profileName:profile.name,profilePhone:profile.phone} : {}), ...(admin ? { impact: impact.totals(), noShows } : {}) });
       }
       if (action === "rides" || action === "setRide") {
         const id = clean(body.sessionId);
@@ -476,6 +476,7 @@ export function createAPI({ read, save, all, claimSplit, backupService, requireP
         const players = (await roster(id)).map((r) => ({
           playerId: r.playerId, name: r.name, displayName: publicName(r.name),
           status: r.status, phone: r.phone || null,
+          ...(r.policyVersion && r.policyAcceptedAt ? {policyVersion:r.policyVersion,policyAcceptedAt:r.policyAcceptedAt} : {}),
           substitute: !!r.substitute, promotion:r.promotion,
           attended: r.attended === true,
           noShow: r.noShow === true,
@@ -526,6 +527,7 @@ export function createAPI({ read, save, all, claimSplit, backupService, requireP
         return json({ ok: true });
       }
       if (action === "register") {
+        const policyVersion=(await currentPolicies(read)).version;
         if (body.policyVersion !== policyVersion)
           return json({ error: "Refresh the page to review the current player policies before signing up." }, 409);
         const phone=profile?.phone||normalizePhone(body.phone);
