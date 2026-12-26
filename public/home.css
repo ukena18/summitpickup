@@ -48,6 +48,8 @@ main{padding-inline:clamp(12px,3vw,54px)}
 #slideCount{font-size:11px;font-variant-numeric:tabular-nums;color:#c5b9ae}
 #slidePlay[data-playing="false"] svg:last-child,#slidePlay[data-playing="true"] svg:first-child{display:none}
 footer{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px}
+.footer-contact{flex-basis:100%;font-weight:600}
+.footer-contact a{display:inline-block;padding:8px 4px;color:#f5ae79;white-space:nowrap;text-underline-offset:3px}
 .footer-logo{width:114px}
 .steps-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 .steps-grid a{color:#ecc09c;text-underline-offset:3px}

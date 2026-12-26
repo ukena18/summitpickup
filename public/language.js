@@ -511,6 +511,7 @@ const siteLanguage = (() => {
     "before playing.": ["antes de jugar.","vor dem Spiel."],
     "Agree & reserve spot": ["Aceptar y reservar","Zustimmen und Platz sichern"],
     "Back": ["Volver","Zurück"],
+    "Questions? Contact Josh": ["¿Preguntas? Contacta a Josh","Fragen? Ruf Josh an"],
     "Install from your browser menu · Live registration requires internet": ["Instala desde el menú del navegador · Necesitas internet para inscribirte","Über das Browsermenü installieren · Anmeldung nur mit Internetverbindung"],
     "Bill to": ["Facturar a","Rechnung an"],
     "Invoice number": ["Número de factura","Rechnungsnummer"],
