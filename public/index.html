@@ -223,10 +223,10 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
   <label for="profileSearch">Search by name or phone</label><input type="search" id="profileSearch" autocomplete="off">
   <p role="status" id="profileAdminStatus"></p><div id="profileList"></div>
 </section>
-<section id="callQueue" class="panel hide" aria-labelledby="callsTitle">
-  <h3 id="callsTitle">Roster changes · Contact players</h3>
+<details id="callQueue" class="panel hide">
+  <summary id="callsTitle"><span>Roster changes</span><span id="callCount" class="badge"></span></summary>
   <div id="calls" aria-live="polite"></div>
-</section>
+</details>
 <section id="reportsPanel" class="hide">
   <div class="panel">
     <div class="review-head"><h3>Player reviews</h3><button id="reviewExport" type="button" disabled>Download all reviews (CSV)</button></div>
@@ -837,7 +837,15 @@ async function audit(){
   try {
     const {logs}=await api({action:'audit',adminSecret:organizerSecret});
     if (request !== auditRequest || !organizerSecret) return;
-    $('auditList').innerHTML='<h3>'+tr('Recent activity')+'</h3>'+(logs.length?logs.map(x=>`<p class="small">${escapeHTML(x.at)} — ${escapeHTML(tr(x.action==='registered'?'Registration':x.action))} — ${escapeHTML(x.who==='organizer' && !['registered','cancelled','promoted'].includes(x.action) ? tr('organizer') : x.who)}</p>`).join(''):'<p>'+tr('No activity yet.')+'</p>')
+    const mountain = new Intl.DateTimeFormat(siteLanguage.locale, {
+      timeZone:'America/Denver',month:'short',day:'numeric',year:'numeric',
+      hour:'numeric',minute:'2-digit',hour12:true,timeZoneName:'short'
+    });
+    function activityTime(at){
+      const date=new Date(at);
+      return at && Number.isFinite(date.getTime()) ? mountain.format(date) : '—';
+    }
+    $('auditList').innerHTML='<h3>'+tr('Recent activity')+'</h3>'+(logs.length?logs.map(x=>`<div class="activity-row"><time>${escapeHTML(activityTime(x.at))}</time><span>${escapeHTML(tr(x.action==='registered'?'Registration':x.action))} — ${escapeHTML(x.who==='organizer' && !['registered','cancelled','promoted'].includes(x.action) ? tr('organizer') : x.who)}</span></div>`).join(''):'<p>'+tr('No activity yet.')+'</p>')
   } catch(e) {
     if(request === auditRequest) $('auditList').textContent = tr(e.message);
   }

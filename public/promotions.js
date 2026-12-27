@@ -54,14 +54,16 @@ function renderMyMoves(games){
 }
 const callQueue=(()=>{
   const box=document.getElementById('callQueue'),list=document.getElementById('calls');
+  const count=document.getElementById('callCount');
   let last='',version=0;
   function clear(){
-    version++;last='';box.classList.add('hide');list.replaceChildren();
+    version++;last='';box.open=false;count.textContent='';box.classList.add('hide');list.replaceChildren();
   }
   function unavailable(){
     clear();
     if(!organizerSecret)return;
     box.classList.remove('hide');
+    count.textContent='!';
     list.textContent=tr('Could not check roster changes. Retrying…');
   }
   function addPhone(actions,p){
@@ -105,6 +107,7 @@ const callQueue=(()=>{
     last=key;
     const token=++version;
     box.classList.remove('hide');
+    count.textContent='…';
     list.textContent=tr('Loading…');
     try{
       const rows=document.createDocumentFragment();
@@ -167,6 +170,7 @@ const callQueue=(()=>{
         }
       }
       if(!rows.childElementCount){clear();return}
+      count.textContent=rows.childElementCount;
       list.replaceChildren(rows);
     }catch{if(token===version)unavailable()}
   }

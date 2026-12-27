@@ -175,7 +175,7 @@ const siteLanguage = (() => {
     "A calendar reminder does not reserve a spot. Check your waitlist status before traveling.": ["Un recordatorio no reserva un lugar. Revisa tu estado en la lista de espera antes de salir.","Ein Kalendereintrag reserviert keinen Platz. Prüfe vor der Abfahrt deinen Wartelistenstatus."],
     "Join me at Summit Pickup Footy!": ["¡Ven a jugar conmigo en Summit Pickup Footy!","Spiel mit mir bei Summit Pickup Footy!"],
     "Check your RSVP and game updates before leaving.": ["Revisa tu inscripción y las novedades del partido antes de salir.","Prüfe vor der Abfahrt deine Anmeldung und aktuelle Spielinfos."],
-    "Roster changes · Contact players": ["Cambios en la lista · Contactar jugadores","Kaderänderungen · Spieler kontaktieren"],
+    "Roster changes": ["Cambios en la lista","Kaderänderungen"],
     "Call": ["Llamar","Anrufen"],
     "Mark contacted": ["Marcar como contactado","Als kontaktiert markieren"],
     "Could not check roster changes. Retrying…": ["No se pudieron consultar los cambios. Reintentando…","Kaderänderungen konnten nicht geladen werden. Neuer Versuch…"],
