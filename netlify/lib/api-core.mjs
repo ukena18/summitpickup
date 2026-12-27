@@ -260,7 +260,9 @@ export function createAPI({ read, save, all, claimSplit, backupService, requireP
           const myHour=upcoming && mine?.status==="confirmed" && needsHourReply(mine.promotion?.from)
             ? mine.promotion.id : null;
           if (admin && s.status === "open" && gameEndTimestamp(s)>instant) {
-            const changes=regs.filter(r=>r.promotion);
+            // The original kickoff stayed the same. Keep the player's notice, but skip the admin call.
+            const changes=regs.filter(r=>r.promotion &&
+              !(s.secondHourId && r.status==="confirmed" && r.promotion.from==="Game split"));
             for(let i=0;i<changes.length;i+=12){
               const batch=changes.slice(i,i+12);
               const results=await Promise.all(batch.map(async r=>{

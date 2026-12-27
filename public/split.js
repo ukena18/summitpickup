@@ -46,7 +46,7 @@ const gameSplit=(()=>{
       if(version!==request)return;
       dialog.close();
       await load(true);
-      if(organizerSecret)message(tr('Game split. Check both rosters and contact players.'));
+      if(organizerSecret)message(tr('Game split. Check Roster changes for players to contact.'));
     }catch(e){
       if(version!==request)return;
       preview.classList.add('hide');

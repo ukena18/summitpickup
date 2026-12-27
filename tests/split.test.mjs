@@ -57,11 +57,16 @@ test("7v7 fills hour one before hour two, then asks the admin only after the wai
     assert.equal(s.capacity,14);assert.equal(s.subSpots,0);
     assert.equal(s.endsAt-s.startsAt,3600000);
     assert.equal(s.note,"Bring water");assert.equal(s.venue,"indoor");
-    assert.equal(s.pending.length,i?5:14);
+    assert.equal(s.pending.length,i?5:0);
     const {players}=await call("adminRoster",{sessionId:s.id});
     assert.deepEqual(players.map(p=>p.playerId),users.slice(i*14,i*14+14).map(u=>u.playerId));
     assert.ok(players.every(p=>p.status==="confirmed"&&!p.substitute));
-    if(i)assert.equal(players[2].promotion.from,"waitlist");
+    if(!i){
+      assert.equal((await call("list",users[0])).sessions[0].myMove,"Game split");
+      continue;
+    }
+    assert.equal(players[2].promotion.from,"waitlist");
+    assert.ok(s.pending.includes(players[2].promotion.id));
     assert.ok((await call("adminContacted",{sessionId:s.id,promotionId:players[4].promotion.id})).ok);
   }
   const mine=await call("list",users[14]);
@@ -106,6 +111,11 @@ test("only the organizer can move or swap players and waitlist promotions are pr
   assert.deepEqual(await changedHours(users[2]),[secondId]);
   assert.deepEqual(await changedHours(users[28]),[]);
   assert.deepEqual(await status(users[28]),["confirmed",null]);
+  const first=(await call("adminList")).sessions[0];
+  const {players}=await call("adminRoster",{sessionId:first.id});
+  // The manual swap into hour one and the waitlist promotion both require follow-up.
+  assert.deepEqual(new Set(first.pending),new Set([14,28].map(i=>
+    players.find(p=>p.playerId===users[i].playerId).promotion.id)));
   assert.ok((await call("cancel",{...users[2],sessionId:secondId})).ok);
   assert.deepEqual(await changedHours(users[2]),[]);
   await call("cancel",users[3]);

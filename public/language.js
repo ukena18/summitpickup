@@ -40,7 +40,7 @@ const siteLanguage = (() => {
     "Both hours will open for signups. Contact players about their new times using the dashboard reminders. No texts are sent automatically.": ["Se abrirán las inscripciones para ambas horas. Usa los recordatorios del panel para avisar a los jugadores de su nuevo horario. No se envían mensajes automáticos.","Beide Stunden werden zur Anmeldung freigegeben. Nutze die Erinnerungen im Dashboard, um die neuen Zeiten mitzuteilen. Es werden keine automatischen SMS versendet."],
     "This split cannot be undone. Saved calendar events and ride offers need updating.": ["Esta división es irreversible. Hay que actualizar los eventos del calendario y las ofertas de transporte.","Die Aufteilung kann nicht rückgängig gemacht werden. Kalendereinträge und Mitfahrangebote müssen aktualisiert werden."],
     "Create two one-hour games": ["Crear dos partidos de una hora","Zwei Spiele à eine Stunde erstellen"],
-    "Game split. Check both rosters and contact players.": ["Partido dividido. Revisa las dos listas y avisa a los jugadores.","Spiel aufgeteilt. Prüfe beide Listen und informiere die Spieler."],
+    "Game split. Check Roster changes for players to contact.": ["Partido dividido. Consulta los cambios en la lista para ver a quién contactar.","Spiel aufgeteilt. Unter Kaderänderungen siehst du, wen du kontaktieren solltest."],
     "Choose an upcoming two-hour game that is open for signups.": ["Elige un próximo partido de dos horas con inscripciones abiertas.","Wähle ein bevorstehendes zweistündiges Spiel mit offener Anmeldung."],
     "Player reviews": ["Opiniones de jugadores","Spielerbewertungen"],
     "Reviews": ["Opiniones","Bewertungen"],
