@@ -210,3 +210,29 @@ test("repeated wrong PINs pause login and old sessions expire",async t=>{
   advance(31*86400000);
   assert.equal((await call("list",a)).code,401);
 });
+
+test("signed-in players can post without attendance and edit only their own reviews at the limit",async t=>{
+  const {call,adminSecret}=await fixture(t);
+  const me=creds(await call("playerSignup",user));
+  const other=creds(await call("playerSignup",{...user,phone:"9705550112"}));
+  const post=(auth,extra={})=>call("submitReview",{...auth,rating:4,comment:"Friendly players",...extra});
+  assert.equal((await post({})).code,403);
+  for(let i=0;i<4;i++)assert.ok((await post(me,{comment:"Review "+i})).ok);
+  const race=await Promise.all([post(me),post(me)]);
+  assert.deepEqual(race.map(r=>r.code).sort(),[200,409]);
+  assert.equal((await post(me)).code,409);
+  const {mine,canCreate}=await call("reviewGames",me);
+  assert.equal(canCreate,false);
+  assert.equal(mine.length,5);
+  assert.deepEqual((await call("reviewGames",other)).mine,[]);
+  const reviewId=mine[0].id;
+  assert.equal((await post(other,{reviewId})).code,403);
+  assert.ok((await post(me,{reviewId,rating:5,comment:"Updated"})).ok);
+  const feed=(await call("publicReviews")).reviews;
+  assert.equal(feed.length,5);
+  assert.deepEqual(feed.find(r=>r.comment==="Updated"),{rating:5,name:"Alex S.",comment:"Updated"});
+  assert.ok((await call("adminReviewStatus",{adminSecret,id:reviewId,status:"hidden"})).ok);
+  assert.equal((await post(me,{reviewId})).status,"hidden");
+  assert.equal((await call("publicReviews")).reviews.length,4);
+  assert.ok((await post(other)).ok);
+});

@@ -392,8 +392,8 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
   <h2 id="reviewTitle">Leave a review</h2>
   <p id="reviewStatus" role="status"></p>
   <form id="reviewForm" class="hide">
-    <p class="small muted">Choose any game you attended, including archived games.</p>
-    <div id="gamePickerLabel">Game you played</div>
+    <p id="reviewHint" class="small muted"></p>
+    <div id="gamePickerLabel">Review options</div>
     <details id="gamePicker">
       <summary aria-labelledby="gamePickerLabel reviewGame"><span id="reviewGame"></span></summary>
       <div id="gameOptions"></div>
@@ -405,7 +405,7 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
       <label><input type="radio" name="rating" value="4" aria-label="4 / 5"><span>★</span></label>
       <label><input type="radio" name="rating" value="5" aria-label="5 / 5"><span>★</span></label>
     </fieldset>
-    <label for="reviewText">How was your game?</label>
+    <label for="reviewText">Share your experience</label>
     <textarea id="reviewText" maxlength="600" required rows="4"></textarea>
     <p class="small"><strong id="publicReviewer"></strong></p>
     <p class="small muted">Your rating, comment and public name appear immediately. Josh can download your registration name and phone number. Keep personal details out of your comment.</p>
@@ -420,7 +420,7 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
     <div id="playerActions">
       <button id="editProfileName">Edit name</button>
       <button id="myGames"><span>Upcoming games</span><span id="myStats" class="pill"></span></button>
-      <button id="pastReviews">Review past games</button>
+      <button id="pastReviews">My reviews</button>
       <button id="changePin">Change PIN</button>
       <button id="playerLogout">Sign out</button>
     </div>

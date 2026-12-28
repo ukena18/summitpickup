@@ -42,7 +42,13 @@ export function reviewMatches(sessions,registrations,body,{hash,eq,gameEndTimest
   return matches;
 }
 
-export async function reviewRequest(body,{admin,json,all,read,save,hash,eq,now,gameEndTimestamp,owns}) {
+// Stable profile slots bound concurrent submissions to the same available position.
+const limit=5;
+export function reviewSlots(profile,hash){
+  return Array.from({length:limit},(_,i)=>hash(JSON.stringify(["profile-review",profile.id,i])));
+}
+
+export async function reviewRequest(body,{admin,profile,claimSplit,json,all,read,save,hash,eq,now,gameEndTimestamp,owns}) {
   const {action}=body;
   if(action.startsWith("admin") && !admin)return json({error:"Incorrect admin password."},403);
   if(action==="adminReviewStatus"){
@@ -69,9 +75,15 @@ export async function reviewRequest(body,{admin,json,all,read,save,hash,eq,now,g
   const sessions=await all("sessions/");
   const players=await all("registrations/");
   const matches=reviewMatches(sessions,players,body,{hash,eq,gameEndTimestamp,owns},instant);
-  if(!matches.size)return action==="reviewGames"?json({games:[]}):denied();
+  if(!profile && !matches.size)return action==="reviewGames"?json({games:[]}):denied();
 
-  const reviewed=new Set((await all("reviews/")).map(r=>r.id));
+  const records=await all("reviews/");
+  const slots=profile?reviewSlots(profile,hash):[];
+  const legacy=new Set(profile?players.filter(owns).flatMap(r=>reviewKeys(r.sessionId,r,hash)):[]);
+  const mine=profile?records.filter(r=>r.ownerId ? r.ownerId===profile.id :
+    legacy.has(r.id) || (numberFor(r) && numberFor(r)===numberFor(profile))):[];
+  const reviewed=new Set(records.map(r=>r.id));
+  for(const review of mine)if(review.sessionId)reviewed.add(reviewKeys(review.sessionId,profile,hash)[0]);
   // Count earlier browser-keyed reviews against the phone limit too.
   for(const r of players){
     const [key,legacy]=reviewKeys(r.sessionId,r,hash);
@@ -85,20 +97,33 @@ export async function reviewRequest(body,{admin,json,all,read,save,hash,eq,now,g
       if(!r || reviewed.has(reviewKeys(g.id,r,hash)[0]))continue;
       games.push({id:g.id,date:g.date,start:g.start,location:g.location,name:publicName(r.name)});
     }
-    return json({games});
+    if(!profile)return json({games});
+    return json({games,canCreate:mine.length<limit,name:publicName(profile.name),
+      mine:mine.map(({id,comment,rating,status})=>({id,comment,rating,status}))});
   }
   const {sessionId,rating}=body;
   const game=sessions.find(g=>g.id===sessionId);
   const r=matches.get(sessionId);
-  if(!game || !r)return denied();
-  const [id]=reviewKeys(sessionId,r,hash);
-  if(reviewed.has(id))return json({error:"You already reviewed this game."},409);
+  const previous=profile && mine.find(item=>item.id===body.reviewId);
+  if(body.reviewId!=null && !previous)return json({error:"Invalid review."},403);
+  if(!previous && mine.length>=limit)return json({error:"Please edit an existing review."},409);
+  if(!previous && (!profile || sessionId) && (!game || !r))return denied();
+  if(!previous && r && reviewed.has(reviewKeys(sessionId,r,hash)[0]))return json({error:"You already reviewed this game."},409);
   const comment=typeof body.comment==="string"?body.comment.trim():"";
   if(!Number.isInteger(rating)||rating<1||rating>5||!comment||comment.length>600)
     return json({error:"Choose 1 to 5 stars and write up to 600 characters."},400);
   if(/@|(?:\p{N}[\s()+.\-]*){7}|https?:\/\/|www\./iu.test(comment.normalize("NFKC")))
     return json({error:"Remove contact details and links before submitting."},400);
-  await save("reviews/"+id,{id,sessionId,name:r.name,phone:r.phone||"",rating,comment,
-    date:game.date,start:game.start,location:game.location,created:new Date(instant).toISOString(),status:"published"});
-  return json({ok:true});
+  const id=previous?.id || (profile?slots[mine.length]:reviewKeys(sessionId,r,hash)[0]);
+  const author=profile||r;
+  const review={
+    ...(previous||{id,sessionId:game?.id||"",date:game?.date||"",start:game?.start||"",
+      location:game?.location||"",created:new Date(instant).toISOString(),status:"published"}),
+    ...(profile?{ownerId:profile.id}:{}),name:author.name,phone:author.phone||"",rating,comment
+  };
+  if(claimSplit){
+    if(!await claimSplit("reviews/"+id,previous||null,review))
+      return json({error:"Reopen reviews and try again."},409);
+  }else await save("reviews/"+id,review);
+  return json({ok:true,status:review.status});
 }

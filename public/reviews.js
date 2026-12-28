@@ -40,7 +40,7 @@ const reviews=(()=>{
     }
     if(privateView){
       const controls=element('div','','admin-actions');
-      item.append(element('p',review.date+' · '+formatGameTime(review.start)+' · '+review.location+' · '+tr(review.status),'small muted'));
+      item.append(element('p',(review.date?review.date+' · '+formatGameTime(review.start)+' · '+review.location:tr('General review'))+' · '+tr(review.status),'small muted'));
       for(const [status,label] of [['published','Publish review'],['hidden','Hide review']]){
         if(status===review.status)continue;
         const button=element('button',tr(label),status==='hidden'?'secondary':'');
@@ -66,7 +66,7 @@ const reviews=(()=>{
   function draw(){
     const count=published.length;
     const average=count?published.reduce((sum,r)=>sum+r.rating,0)/count:0;
-    $('ratingSummary').textContent=count?'★ '+average.toLocaleString(siteLanguage.locale,{minimumFractionDigits:1,maximumFractionDigits:1})+' / 5 · '+tr('Reviews')+' · '+count:tr('Played with us? Share your experience after Josh confirms attendance.');
+    $('ratingSummary').textContent=count?'★ '+average.toLocaleString(siteLanguage.locale,{minimumFractionDigits:1,maximumFractionDigits:1})+' / 5 · '+tr('Reviews')+' · '+count:tr('Sign in to leave a review.');
     measure.disconnect();
     track.replaceChildren(...published.map(r=>card(r)));
     track.scrollLeft=0;
@@ -132,9 +132,14 @@ const reviews=(()=>{
     const selected=choices.find(g=>g.id===selectedId);
     if(!selected)return;
     const label=g=>{
+      if(g.reviewId)return [element('strong',tr('Edit review')+' · '+'★'.repeat(g.rating)),element('span',g.comment.slice(0,54)+(g.comment.length>54?'…':''))];
+      if(!g.id)return [element('strong',tr('General review'))];
       const date=new Date(g.date+'T12:00:00').toLocaleDateString(siteLanguage.locale,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
       return [element('strong',date+' · '+formatGameTime(g.start)),element('span',g.location)];
     };
+    $('reviewHint').textContent=tr(choices[0].reviewId?'Select a review to edit.':choices.length===1?'Share your experience':'Write a new review or select one to edit.');
+    $('reviewTitle').textContent=tr(selected.reviewId?'Edit review':'Leave a review');
+    $('sendReview').textContent=tr(selected.reviewId?'Save changes':'Submit review');
     $('reviewGame').replaceChildren(...label(selected));
     $('gameOptions').replaceChildren(...choices.map(g=>{
       const option=element('button','');
@@ -142,7 +147,7 @@ const reviews=(()=>{
       option.append(...label(g));
       option.setAttribute('aria-pressed',String(g.id===selectedId));
       option.onclick=()=>{
-        selectedId=g.id;
+        if(selectedId!==g.id)select(g);
         picker.open=false;
         preview();
         picker.querySelector('summary').focus();
@@ -158,7 +163,15 @@ const reviews=(()=>{
   $('pastReviews').onclick=()=>{$('profileDialog').close();open()};
   $('writeReview').onclick=()=>open();
   $('reviewClose').onclick=()=>dialog.close();
+  function select(choice){
+    selectedId=choice.id;
+    form.reset();
+    $('reviewText').value=choice.comment||'';
+    if(choice.rating)form.elements.rating.value=String(choice.rating);
+    $('reviewStatus').textContent='';
+  }
   async function open(id){
+    if(!identity.profile){playerProfiles.open({review:true,id});return}
     const token=++formVersion;
     picker.open=false;
     form.reset();form.classList.add('hide');dialog.showModal();
@@ -166,12 +179,11 @@ const reviews=(()=>{
     try{
       const result=await player('reviewGames');
       if(token!==formVersion)return;
-      choices=result.games;
-      if(!choices.length || (id&&!choices.some(g=>g.id===id))){
-        $('reviewStatus').textContent=tr('No games to review. Sign in after attendance is confirmed. One review per phone number per game.');
-        return;
-      }
-      selectedId=id||choices[0].id;
+      choices=[
+        ...(result.canCreate?[{id:'',name:result.name},...result.games.map(g=>({...g,name:result.name}))]:[]),
+        ...result.mine.map(r=>({...r,reviewId:r.id,name:result.name}))
+      ];
+      select(choices.find(g=>g.id===id)||choices[0]);
 
       preview();form.classList.remove('hide');$('reviewStatus').textContent='';
     }catch(err){if(token===formVersion)$('reviewStatus').textContent=tr(err.message)}
@@ -181,10 +193,11 @@ const reviews=(()=>{
     const token=formVersion;
     $('sendReview').disabled=true;
     try{
-      await player('submitReview',{sessionId:selectedId,rating:Number(form.elements.rating.value),comment:$('reviewText').value});
+      const choice=choices.find(g=>g.id===selectedId);
+      const result=await player('submitReview',{...(choice.reviewId?{reviewId:choice.reviewId}:{sessionId:selectedId}),rating:Number(form.elements.rating.value),comment:$('reviewText').value});
       if(token===formVersion){
         form.classList.add('hide');
-        $('reviewStatus').textContent=tr('Thank you! Your review is live.');
+        $('reviewStatus').textContent=tr(result.status==='hidden'?'Review saved.':choice.reviewId?'Review updated.':'Thank you! Your review is live.');
       }
       refresh();
       load(true);

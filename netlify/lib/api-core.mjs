@@ -4,7 +4,7 @@ import { venueRequest } from "./venues.mjs";
 import { contributions } from "./contributions.mjs";
 import { profiles, authenticate, normalizePhone, profileId, profileKey, historyPhone } from "./profiles.mjs";
 import { recoverSplits, splitGame, paired, registerHour, moveHour } from "./split.mjs";
-import { publicName, reviewKeys, reviewMatches, reviewRequest } from "./reviews.mjs";
+import { publicName, reviewSlots, reviewKeys, reviewMatches, reviewRequest } from "./reviews.mjs";
 
 import {currentPolicies,policies} from "./policies.mjs";
 const hash = (s) => createHash("sha256").update(String(s)).digest("hex");
@@ -168,7 +168,7 @@ export function createAPI({ read, save, all, claimSplit, backupService, requireP
           && (await read(sessionKey(clean(body.sessionId)),null))?.splitLock)
         return json({error:"The roster has changed. Refresh and try again."},409);
       if (["adminReviews","adminReviewStatus","publicReviews","reviewGames","submitReview"].includes(action))
-        return await reviewRequest(body,{admin:adminOK(body),json,all,read,save,hash,eq,now,gameEndTimestamp,owns});
+        return requireProfile && playerRequest && !profile ? json({error:"Sign in to leave a review."},403) : await reviewRequest(body,{admin:adminOK(body),profile,claimSplit,json,all,read,save,hash,eq,now,gameEndTimestamp,owns});
       if (["adminContributionSave","adminContributions","adminReceipts","adminSaveReceipt","adminPayReceipt"].includes(action)) {
         if (!adminOK(body)) return json({error:"Incorrect admin password."},403);
         return await contributions(body,{read,save,all,json,now,claimSplit});
@@ -327,9 +327,11 @@ export function createAPI({ read, save, all, claimSplit, backupService, requireP
           }
         }
         const matches=reviewMatches(sessions,reviewPlayers,body,{hash,eq,gameEndTimestamp,owns},instant);
+        const reviewedGames=new Set(profile && matches.size ?
+          (await Promise.all(reviewSlots(profile,hash).map(id=>read("reviews/"+id,null)))).map(r=>r?.sessionId):[]);
         for(const game of output){
           const player=matches.get(game.id);
-          if(player)game.reviewed=(await Promise.all(reviewKeys(game.id,player,hash).map(key=>read("reviews/"+key,null)))).some(Boolean);
+          if(player)game.reviewed=reviewedGames.has(game.id)||(await Promise.all(reviewKeys(game.id,player,hash).map(key=>read("reviews/"+key,null)))).some(Boolean);
         }
         const noShows = [...misses.values()].sort((a,b)=>b.games.length-a.games.length);
         return json({ sessions: output.sort(scheduleOrder), policyVersion:(await currentPolicies(read)).version, ...(profile ? {profileName:profile.name,profilePhone:profile.phone} : {}), ...(admin ? { impact: impact.totals(), noShows } : {}) });

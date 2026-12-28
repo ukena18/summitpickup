@@ -132,6 +132,7 @@ const playerProfiles=(()=>{
       setIdentity(data.identity);
       dialog.close();
       if(await load(true) && game && identity.profile){
+        if(game.review){reviews.open(game.id);return}
         const info=signupInfo(game);
         if(info && !info.blocked)openRegistration(game);
       }
