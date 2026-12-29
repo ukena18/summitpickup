@@ -60,7 +60,7 @@ footer{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap
 @media(max-width:520px){.steps-grid{grid-template-columns:1fr}}
 
 .next-banner{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 18px;padding:12px 18px;border:1px solid #514338;border-left:3px solid #dba67f;border-radius:12px;background:#29231f}
-.next-banner strong{color:#efc3a2;margin-right:14px}.next-banner span{color:#e2d9d2;overflow-wrap:anywhere}.next-banner button{background:#403329;color:#f1d1b8;padding:8px 13px}
+#nextBanner #nextLabel:empty{display:none}.next-banner strong{color:#efc3a2;margin-right:14px}.next-banner span{color:#e2d9d2;overflow-wrap:anywhere}.next-banner button{background:#403329;color:#f1d1b8;padding:8px 13px}
 .venue-chip{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:6px 10px;margin:3px 0;border:1px solid #51453c;background:#2d2825;color:#e2d7cd;border-radius:8px;font-size:calc(14px - var(--type-step));overflow-wrap:anywhere}.venue-chip svg{color:#dfa477;flex-shrink:0}
 .game>.row>div{min-width:0;max-width:100%}
 @media(max-width:600px){.next-banner strong,.next-banner span{display:block}.next-banner span{margin-top:3px;font-size:calc(14px - var(--type-step))}}
@@ -663,16 +663,16 @@ body:has(#adminDrawer[open]){overflow:hidden}
   form label,#gamePickerLabel,.review-stars legend{font-size:13px}
 }
 
-.split-short{display:none}
+
 @media screen and (max-width:760px){
   #home{gap:20px}
-  #home .photo-board,#home .home-kicker,#home .home-actions .home-outline,
+  #home #slideControls,#home .home-kicker,#home .home-actions .home-outline,
   #nextBanner:not(.hide) ~ .home-hero .home-actions,
-  #home .scan-hint,#home .waiver-card img,#nextDetails .venue-divider,
-  #nextLabel .split-full,.split-label .split-full{display:none}
-  #nextLabel .split-short,.split-label .split-short{display:inline;color:inherit;font:inherit}
+  #home .scan-hint,#home .waiver-card img,#nextDetails .venue-divider{display:none}
+  #home .home-mosaic:not(:empty){display:block;margin-top:16px}
+  #home .home-mosaic .gallery-tile{width:100%;height:clamp(145px,46vw,240px);border-radius:12px}
   #nextBanner{padding:17px;gap:16px}
-  #nextLabel{display:block;margin:0 0 10px}
+  #nextLabel:not(:empty){display:block;margin:0 0 10px}
   #nextDetails{display:block;font-size:14px;line-height:1.5}
   #nextDetails .next-location{display:block;margin-top:9px;color:#cfc1b8;font-size:13px}
   #nextBanner .next-actions{gap:10px}
@@ -766,8 +766,8 @@ body:has(#adminPlayerCard[open]){overflow:hidden}
   #games .schedule-note,#syncStatus.counts-current,#games .signed-up,
   #gameList .capacity-track,#gameList .availability>span:first-child,
   #gameList .availability:has(.empty-wait),#gameList :is(.game,.split-hour):has(>.roster-trigger)>.row>.seat-count,
-  #gameList .split-full,.admin-title p{display:none}
-  #gameList .split-short{display:inline}
+  .admin-title p{display:none}
+
   #gameList .game{padding:24px;margin:16px 0 24px;cursor:default}
   #gameList .venue-chip{border:0;background:none;padding:0;margin:7px 0;color:#dfd2c8}
   #gameList .split-hours{gap:18px;border:0;margin-top:20px}

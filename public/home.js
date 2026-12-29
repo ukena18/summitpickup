@@ -38,14 +38,13 @@
   const compactHome = matchMedia('(max-width:760px)');
   compactHome.addEventListener('change', () => {
     if (compactHome.matches) stop();
-    else if (photos.length) showSlide(0);
+    if (photos.length) showSlide(0);
   });
   function showSlide(offset) {
-    if (compactHome.matches) return;
     const groups = Math.ceil(photos.length / groupSize);
     group = (group + offset + groups) % groups;
-    const start = group * groupSize;
-    const batch = photos.slice(start, start + groupSize);
+    const start = compactHome.matches ? 0 : group * groupSize;
+    const batch = photos.slice(start, start + (compactHome.matches ? 1 : groupSize));
     const board = byId('homePhotos');
     board.replaceChildren();
     batch.forEach((photo, position) => {

@@ -597,9 +597,6 @@ const mountainClock = new Intl.DateTimeFormat('en-US',{timeZone:'America/Denver'
 function isHighSchoolTurf(location) {
   return /\b(?:high[\s-]*school|shs|hs)\b/i.test(location) && /\bturf\b/i.test(location);
 }
-function splitLabelMarkup(){
-  return '<span class="split-full">'+escapeHTML(tr('Game split · Assigned times'))+'</span><span class="split-short">'+escapeHTML(tr('Game split'))+'</span>';
-}
 function updateNextGame(sorted, instant = new Date()) {
   const p = Object.fromEntries(mountainClock.formatToParts(instant).map(part => [part.type,part.value]));
   const now = p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute;
@@ -610,8 +607,8 @@ function updateNextGame(sorted, instant = new Date()) {
   const day = new Date(next.date+'T12:00:00').toLocaleDateString(siteLanguage.locale,{weekday:'short',month:'short',day:'numeric'});
   const second=sorted.find(s=>s.id===next.secondHourId && s.status==='open');
   const split=second || sorted.some(g=>g.secondHourId===next.id && g.status==='open');
-  const label=tr(split?'Game split · Assigned times':'Upcoming game');
-  $('nextLabel').innerHTML=split?splitLabelMarkup():escapeHTML(label);
+  const label=tr('Upcoming game');
+  $('nextLabel').textContent=split?'':label;
   $('nextBanner').setAttribute('aria-label',label);
   const times=second?[next,second]:[next];
   $('nextDetails').innerHTML=escapeHTML(day)+' · '+times.map(s=>
@@ -648,7 +645,7 @@ function scheduleCards(games){
     return `<section class="game split-card">
       <div class="split-head">
         <div>${gameHeading(s)}${gameVenue(s)}</div>
-        <span class="split-label">${splitLabelMarkup()} · 7v7</span>
+        <span class="split-label">7v7</span>
         ${gameDay.entrance(s)}
       </div>
       ${signup?`<div class="split-signup${signup.blocked && !(s.myStatus && second.myStatus) && [s,second].some(g=>g.myStatus && !g.ended && g.status==='open')?' signed-up':''}"><span>${tr(s.myStatus==='confirmed'&&second.myStatus==='confirmed'&&!s.ended&&!second.ended&&s.status==='open'&&second.status==='open'?'Supervisor · Both hours':signup.blocked?'Already signed up. Only Josh can change your hour.':'One hour per player. We assign your time when you sign up.')}</span>
