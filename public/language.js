@@ -642,6 +642,8 @@ const siteLanguage = (() => {
     "My signups": ["Mis inscripciones","Meine Anmeldungen"],
     "Edit": ["Editar","Bearbeiten"],
     "Remove": ["Eliminar","Entfernen"],
+    "Archive": ["Archivo","Archiv"],
+    "Manage": ["Gestionar","Verwalten"],
     "Game actions": ["Opciones del partido","Spieloptionen"],
     "Player actions": ["Opciones del jugador","Spieleroptionen"],
     "Manage players": ["Gestionar jugadores","Spieler verwalten"],

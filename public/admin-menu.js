@@ -5,6 +5,7 @@
   const paths={
     railToggle:'M4 4h16v16H4z M10 4v16 M16 9l-3 3 3 3',
     drawerToggle:'M3 6h18M3 12h18M3 18h18',
+    archiveButton:'M3 4h18v5H3z M5 9v11h14V9 M10 13h4',
     overviewButton:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
     scheduleButton:'M3 5h18v16H3z M3 10h18 M7 3v4 M17 3v4 M12 13v5 M9.5 15.5h5',
     profilesButton:'M16 21v-2a6 6 0 0 0-12 0v2 M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M18 8v6 M15 11h6',

@@ -687,7 +687,7 @@ body:has(#adminDrawer[open]){overflow:hidden}
   #home .waiver-card p{font-size:14px;line-height:1.55;margin:9px 0 14px}
 }
 /* Keep the schedule compact and the mobile player list independently scrollable. */
-.mobile-roster{display:none}
+.roster-trigger{display:none}
 #playerRosterCard{width:min(420px,calc(100% - 32px));padding:0;overflow:hidden}
 #playerRosterCard[open]{display:flex;flex-direction:column;max-height:80dvh}
 body:has(#playerRosterCard[open]){overflow:hidden}
@@ -703,7 +703,7 @@ body:has(#playerRosterCard[open]){overflow:hidden}
   #games .schedule-note,#syncStatus.counts-current,#games .signed-up,
   #gameList .capacity-track,#gameList .availability>span:first-child,
   #gameList .availability:has(.empty-wait),#gameList .roster,
-  #gameList :is(.game,.split-hour):has(>.mobile-roster)>.row>.seat-count,
+  #gameList :is(.game,.split-hour):has(>.roster-trigger)>.row>.seat-count,
   #gameList .rsvp-prefix,#gameList .hour-badge{display:none}
   #gamesHeading{margin:12px 0}
   #gameList{margin-top:12px}
@@ -726,10 +726,10 @@ body:has(#playerRosterCard[open]){overflow:hidden}
   #gameList .rsvp-row strong::first-letter{text-transform:uppercase}
   #gameList .rsvp-row .danger{padding:8px 10px;font-size:12px}
   #gameList .rsvp-tools button{font-size:12px;padding:6px 0}
-  #gameList .mobile-roster{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;background:#ffffff0a;color:#f6e8de;border-radius:8px;padding:10px 12px;margin-top:12px;min-height:42px;font-size:13px;text-align:left}
-  #gameList .mobile-roster span:last-child{font-size:12px;color:#dccac0;font-weight:500;text-align:right}
+  #gameList .roster-trigger{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;background:#ffffff0a;color:#f6e8de;border-radius:8px;padding:10px 12px;margin-top:12px;min-height:42px;font-size:13px;text-align:left}
+  #gameList .roster-trigger span:last-child{font-size:12px;color:#dccac0;font-weight:500;text-align:right}
 }
-#archiveToggle{display:none}
+
 body:has(#adminPlayerCard[open]){overflow:hidden}
 #adminPlayerCard{width:min(490px,calc(100% - 24px));padding:0;overflow:hidden}
 #adminPlayerCard[open]{display:flex;flex-direction:column;max-height:84dvh}
@@ -745,21 +745,54 @@ body:has(#adminPlayerCard[open]){overflow:hidden}
 #adminPlayerBody .admin-actions,.compact-game .admin-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #adminPlayerBody button,.compact-game button{overflow-wrap:anywhere}
 @media screen and (max-width:760px){
-  .admin-title p,#archiveGamesPanel>h3,#archiveGamesPanel>p,
-  #archiveToggle[aria-expanded=false]~*{display:none}
-  #archiveToggle{display:flex;width:100%;justify-content:space-between;align-items:center;padding:10px 0;background:none;font-size:15px}
-  #archiveToggle:after{content:'+'}
-  #archiveToggle[aria-expanded=true]:after{content:'−'}
+  .admin-title p{display:none}
   #adminOverview>.panel{padding:4px;border:0;background:none;box-shadow:none}
   #adminOverview h3{margin-bottom:12px}
-  #adminGames .game-summary,.compact-game{padding:15px;margin:0 0 16px}
+  .compact-game{padding:15px;margin:0 0 16px}
   .compact-game{border:1px solid #554940;border-radius:14px;background:#272321;overflow-wrap:anywhere}
   .compact-game .summary-venue{line-height:1.5}
-  .mobile-admin-hour{border-top:1px solid #51453e;margin-top:14px;padding-top:14px}
-  .mobile-admin-hour strong{font-size:14px}
-  .mobile-admin-hour .muted{margin:5px 0 12px}
-  .hour-controls{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 14px}
-  .hour-controls details[open]{width:100%}
-  .hour-controls [data-manage]{color:#ffc28f;min-height:40px}
-  #adminOverview .summary-time{justify-content:space-between;padding:7px 0;line-height:1.4;font-size:13px}
+
+}
+/* Session management and attendance are shared by all screen sizes. */
+.admin-session{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid #51453e;margin-top:14px;padding-top:14px}
+.admin-session .muted{margin-top:5px}
+.admin-session [data-manage]{color:#ffc28f;min-height:40px}
+#sessionTools{padding:0 18px 12px;overflow:auto;flex-shrink:0;max-height:32dvh}
+#sessionTools summary{color:#ffbf91;font-size:14px;font-weight:650;cursor:pointer;padding:6px 0}
+#sessionTools .admin-actions{margin:8px 0}
+#adminPlayerBody .admin-actions a{display:flex;justify-content:center;align-items:center;min-height:38px;color:#ffbf91;font-size:13px}
+#adminPlayerBody summary{width:fit-content}
+@media(min-width:761px){
+  #games .games-layout{max-width:1050px;margin:auto}
+  #games .schedule-note,#syncStatus.counts-current,#games .signed-up,
+  #gameList .capacity-track,#gameList .availability>span:first-child,
+  #gameList .availability:has(.empty-wait),#gameList :is(.game,.split-hour):has(>.roster-trigger)>.row>.seat-count,
+  #gameList .split-full,.admin-title p{display:none}
+  #gameList .split-short{display:inline}
+  #gameList .game{padding:24px;margin:16px 0 24px;cursor:default}
+  #gameList .venue-chip{border:0;background:none;padding:0;margin:7px 0;color:#dfd2c8}
+  #gameList .split-hours{gap:18px;border:0;margin-top:20px}
+  #gameList .split-hour{margin:0;display:flex;flex-direction:column;padding:18px;background:#201d1b;border:1px solid #4b413a;border-radius:14px}
+  #gameList .split-hour+.split-hour:before{display:none}
+  #gameList .assigned-hour{background:#322822;border-color:#d79b70;box-shadow:none}
+  #gameList .hour-heading{font-size:17px}
+  #gameList .forecast{border:0;background:none;padding:0;min-height:32px}
+  #gameList .split-signup{margin:16px 0}
+  #gameList .rsvp-row{margin:14px 0 4px}
+  #gameList .rsvp-row strong::first-letter{text-transform:uppercase}
+  #gameList .rsvp-tools{margin-bottom:14px}
+  #gameList .roster-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:#ffffff0a;color:#f6e8de;margin-top:16px;text-align:left;font-size:14px}
+  #gameList .split-hour .roster-trigger{margin-top:auto}
+  #gameList .split-hour>.row{margin-bottom:12px}
+  #gameList .roster-trigger:hover{background:#47382e}
+  #gameList .roster-trigger span:last-child{font-weight:500;font-size:13px;color:#dccac0}
+  #adminOverview>.panel{padding:0;background:none;border:none;box-shadow:none}
+  .compact-game{padding:20px 24px;margin:16px 0;border:1px solid #51453e;background:#262220;border-radius:16px}
+  #adminPlayerCard{width:min(690px,90vw)}
+  #adminPlayerBody{padding:0 22px 14px}
+  #adminPlayerBody .attendance-player{grid-template-columns:minmax(0,1fr) 150px 100px;gap:12px}
+  #adminPlayerBody details{grid-column:auto}
+  #adminPlayerBody details[open]{grid-column:1/-1}
+  #adminPlayerBody summary{padding:10px 12px;border-radius:9px;background:#413b39}
+  #adminPlayerBody .admin-actions{margin-top:10px;grid-template-columns:repeat(3,1fr)}
 }
