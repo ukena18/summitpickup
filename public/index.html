@@ -62,7 +62,7 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
     <div class="photo-board"><div id="homePhotos" class="home-mosaic" aria-label="Featured community photos"></div><div id="slideControls" class="slide-controls hide"><button id="slidePrev" aria-label="Previous photo group" title="Previous photo group"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg></button><span id="slideCount"></span><button id="slideNext" aria-label="Next photo group" title="Next photo group"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg></button><button id="slidePlay" aria-label="Play slideshow" title="Play slideshow" data-playing="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg></button></div></div>
   </div>
   <div class="partner-strip"><span>Community partner</span><a href="https://buildinghopesummit.org/" target="_blank" rel="noopener noreferrer" aria-label="Visit Building Hope Summit County (opens in a new tab)"><img src="/branding/building-hope.png" alt="Building Hope Summit County"></a></div><section class="waiver-card" aria-labelledby="waiver-title">
-  <div><h2 id="waiver-title">Player waiver</h2><p><strong>Play at your own risk.</strong> Falls and collisions during pickup soccer can cause injury. Read and sign the waiver before you play. Open it on this device or scan the code with your phone.</p>
+  <div><h2 id="waiver-title">Player waiver</h2><p><strong>Play at your own risk.</strong> Falls and collisions during pickup soccer can cause injury. Read and sign the waiver before you play.<span class="scan-hint"> Open it on this device or scan the code with your phone.</span></p>
   <a class="home-primary" href="https://signathing.com/t/8EijTXbfhSDRkVYpzGQpnYW-" target="_blank" rel="noopener noreferrer">Sign the player waiver ↗</a></div>
   <img src="/player-waiver.png" width="164" height="164" alt="QR code for the player waiver on SignaThing">
 </section>
@@ -572,6 +572,9 @@ const mountainClock = new Intl.DateTimeFormat('en-US',{timeZone:'America/Denver'
 function isHighSchoolTurf(location) {
   return /\b(?:high[\s-]*school|shs|hs)\b/i.test(location) && /\bturf\b/i.test(location);
 }
+function splitLabelMarkup(){
+  return '<span class="split-full">'+escapeHTML(tr('Game split · Assigned times'))+'</span><span class="split-short">'+escapeHTML(tr('Game split'))+'</span>';
+}
 function updateNextGame(sorted, instant = new Date()) {
   const p = Object.fromEntries(mountainClock.formatToParts(instant).map(part => [part.type,part.value]));
   const now = p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute;
@@ -583,11 +586,11 @@ function updateNextGame(sorted, instant = new Date()) {
   const second=sorted.find(s=>s.id===next.secondHourId && s.status==='open');
   const split=second || sorted.some(g=>g.secondHourId===next.id && g.status==='open');
   const label=tr(split?'Game split · Assigned times':'Upcoming game');
-  $('nextLabel').textContent=label;
+  $('nextLabel').innerHTML=split?splitLabelMarkup():escapeHTML(label);
   $('nextBanner').setAttribute('aria-label',label);
   const times=second?[next,second]:[next];
   $('nextDetails').innerHTML=escapeHTML(day)+' · '+times.map(s=>
-    '<b class="kickoff">'+escapeHTML(formatGameTime(s.start))+'</b>').join(' / ')+' MT · '+escapeHTML(next.location);
+    '<b class="kickoff">'+escapeHTML(formatGameTime(s.start))+'</b>').join(' / ')+' MT<span class="venue-divider"> · </span><span class="next-location">'+escapeHTML(next.location)+'</span>';
 }
 function gameHeading(s){
   return `<div class="date-chip">${escapeHTML(new Date(s.date+'T12:00:00').toLocaleDateString(siteLanguage.locale,{weekday:'long',month:'long',day:'numeric'}))}</div>`;
@@ -620,7 +623,7 @@ function scheduleCards(games){
     return `<section class="game split-card">
       <div class="split-head">
         <div>${gameHeading(s)}${gameVenue(s)}</div>
-        <span class="split-label">${tr('Game split · Assigned times')} · 7v7</span>
+        <span class="split-label">${splitLabelMarkup()} · 7v7</span>
         ${gameDay.entrance(s)}
       </div>
       ${signup?`<div class="split-signup"><span>${tr(s.myStatus==='confirmed'&&second.myStatus==='confirmed'&&!s.ended&&!second.ended&&s.status==='open'&&second.status==='open'?'Supervisor · Both hours':signup.blocked?'Already signed up. Only Josh can change your hour.':'One hour per player. We assign your time when you sign up.')}</span>

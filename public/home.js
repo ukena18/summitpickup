@@ -35,7 +35,13 @@
   });
   let group = 0, timer;
   const groupSize = 5;
+  const compactHome = matchMedia('(max-width:760px)');
+  compactHome.addEventListener('change', () => {
+    if (compactHome.matches) stop();
+    else if (photos.length) showSlide(0);
+  });
   function showSlide(offset) {
+    if (compactHome.matches) return;
     const groups = Math.ceil(photos.length / groupSize);
     group = (group + offset + groups) % groups;
     const start = group * groupSize;

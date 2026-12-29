@@ -655,3 +655,27 @@ body:has(#adminDrawer[open]){overflow:hidden}
   .home-kicker,.home-eyebrow{font-size:11px;letter-spacing:.1em}
   form label,#gamePickerLabel,.review-stars legend{font-size:13px}
 }
+
+.split-short{display:none}
+@media screen and (max-width:760px){
+  #home{gap:20px}
+  #home .photo-board,#home .home-kicker,#home .home-actions .home-outline,
+  #nextBanner:not(.hide) ~ .home-hero .home-actions,
+  #home .scan-hint,#home .waiver-card img,#nextDetails .venue-divider,
+  #nextLabel .split-full,.split-label .split-full{display:none}
+  #nextLabel .split-short,.split-label .split-short{display:inline;color:inherit;font:inherit}
+  #nextBanner{padding:17px;gap:16px}
+  #nextLabel{display:block;margin:0 0 10px}
+  #nextDetails{display:block;font-size:14px;line-height:1.5}
+  #nextDetails .next-location{display:block;margin-top:9px;color:#cfc1b8;font-size:13px}
+  #nextBanner .next-actions{gap:10px}
+  #home .home-hero{display:block;padding:0 18px;border:0;background:none;border-radius:0}
+  #home .home-hero-copy{padding:0}
+  #homeTitle{margin:0 0 6px}
+  #home .home-hero p{margin:0;color:#d6ccc2;line-height:1.55}
+  #home .home-actions{margin-top:14px}
+  #home .partner-strip{justify-content:space-between;font-size:13px;padding:14px 18px;gap:12px}
+  #home .partner-strip img{max-width:110px}
+  #home .waiver-card{display:block;padding:18px}
+  #home .waiver-card p{font-size:14px;line-height:1.55;margin:9px 0 14px}
+}
