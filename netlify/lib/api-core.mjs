@@ -46,7 +46,7 @@ function mountainTimestamp(day, time) {
 }
 export const gameEndTimestamp = session => mountainTimestamp(session.date,session.end);
 export const isArchived = (session, nowMs = Date.now()) =>
-  nowMs >= gameEndTimestamp(session) + 4 * 24 * 60 * 60 * 1000;
+  nowMs >= gameEndTimestamp(session) + 24 * 60 * 60 * 1000;
 
 function scheduleOrder(a,b) {
   if (a.ended !== b.ended) return a.ended ? 1 : -1;

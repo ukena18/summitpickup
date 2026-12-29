@@ -685,7 +685,7 @@ function renderAdminGames(){
         ${adminHour(g,archive,true)}${adminHour(other,archive,true)}</section>`;
     }).join('');
     const back=!archive && managedId?`<button class="secondary" id="backToGames" onclick="manageGame(null)">‹ ${tr('Back to games')}</button>`:'';
-    syncGameCards(container,back+html||'<p class="muted">'+tr(archive?'No archived games yet. Games move here 4 days after their scheduled end.':'No scheduled games. Add your next one above.')+'</p>');
+    syncGameCards(container,back+html||'<p class="muted">'+tr(archive?'No archived games yet. Games move here 24 hours after their scheduled end.':'No scheduled games. Add your next one above.')+'</p>');
   }
 }
 function signupInfo(id){
