@@ -627,3 +627,31 @@ body:has(#adminDrawer[open]){overflow:hidden}
 @media(max-width:1000px){#reviewCards{--columns:2}}
 @media(max-width:660px){#reviewCards{--columns:1}}
 @media(max-width:480px){#reviewDialog{padding:18px}.review-head button{min-height:42px;font-size:calc(14px - var(--type-step));padding:10px 12px}}
+
+/* Mobile hierarchy uses weight and color instead of oversized headings. */
+@media screen and (max-width:760px){
+  :is(h1,h2,h3,h4,.game-title,.section-heading,.hour-heading,.impact-stats dd,
+      .home-facts strong,.game-summary strong,#invoiceTotal,#receiptTotal){
+    font-size:1rem!important;
+    line-height:1.35;
+    letter-spacing:normal;
+    font-weight:750;
+  }
+  #homeTitle{margin:8px 0 4px;letter-spacing:normal;word-spacing:normal;line-height:1.4;font-weight:750}
+  #homeTitle br{display:none}
+  .home-hero p{font-size:1rem;line-height:1.45;margin-bottom:12px}
+  .home-actions,.next-actions{gap:8px;align-items:center}
+  .home-actions :is(.home-primary,.home-outline){flex:0 1 auto}
+  :is(.home-primary,.home-outline,.waiver-card .home-primary,.review-head button,
+      .next-banner button,.game-links a,#sendReview,#splitDialog button,
+      #adminMenu button,#playerActions button,.admin-actions button){
+    min-height:36px;padding:7px 11px;font-size:13px;line-height:1.35;gap:8px;border-radius:8px
+  }
+  :where(main,dialog) button:where(:not(.dialog-close,.game-title,.roster-toggle,.game-summary,.slide-controls button,.photo-viewer button,.home-hero button:not(.home-primary,.home-outline),.home-gallery button,.review-nav button)){
+    padding:7px 11px;font-size:13px;min-height:36px
+  }
+  #adminMenu button,#playerActions button{min-height:40px}
+  #callsTitle{padding:10px 12px;font-size:14px}
+  .home-kicker,.home-eyebrow{font-size:11px;letter-spacing:.1em}
+  form label,#gamePickerLabel,.review-stars legend{font-size:13px}
+}
