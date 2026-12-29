@@ -341,7 +341,7 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
 <label for="location">Location</label><input id="location" value="Frisco school gym" required list="venueChoices"><datalist id="venueChoices"><option value="Summit High School Indoor Turf Field"></option><option value="Peninsula Multi-Purpose Field, Frisco"></option></datalist><label for="venue">Field type</label><select id="venue"><option value="auto">Detect from location</option><option value="indoor">Indoor</option><option value="outdoor">Outdoor</option></select>
 <label for="gameAlert">Game alert</label><select id="gameAlert"><option value="normal">On schedule</option><option value="watch">Weather watch</option><option value="snow">Cancelled due to snow</option><option value="cancelled">Game cancelled</option><option value="notice">Organizer update</option></select>
 <label for="gameNote">Public note (100 characters)</label><input id="gameNote" maxlength="100">
-<p class="small muted">Cancellations close signups and keep the roster. Choose On schedule to reopen.</p><p><button type="submit" id="saveGame">Publish game</button> <button type="button" id="cancelCopy" class="secondary hide" onclick="resetEditor();selectAdminPanel($('overviewButton'))">Cancel</button> <button type="button" id="cancelEdit" class="secondary hide" onclick="resetEditor();selectAdminPanel($('overviewButton'))">Cancel edit</button></p></form></div><div id="adminOverview"><div class="panel"><h3 style="margin-top:0">Manage scheduled games</h3><div id="adminGames"><p class="muted">No games loaded yet.</p></div></div><div class="panel" id="archiveGamesPanel"><h3 style="margin-top:0">Game archive & attendance</h3><p class="small muted">Past games are kept here. Check who actually showed up and see your attendance totals.</p><details id="missedGames"><summary>No-show tracking</summary>
+<p class="small muted">Cancellations close signups and keep the roster. Choose On schedule to reopen.</p><p><button type="submit" id="saveGame">Publish game</button> <button type="button" id="cancelCopy" class="secondary hide" onclick="resetEditor();selectAdminPanel($('overviewButton'))">Cancel</button> <button type="button" id="cancelEdit" class="secondary hide" onclick="resetEditor();selectAdminPanel($('overviewButton'))">Cancel edit</button></p></form></div><div id="adminOverview"><div class="panel"><h3 style="margin-top:0">Manage scheduled games</h3><div id="adminGames"><p class="muted">No games loaded yet.</p></div></div><div class="panel" id="archiveGamesPanel"><h3 style="margin-top:0">Game archive & attendance</h3><button id="archiveToggle" class="secondary" aria-expanded="false" aria-controls="archiveGames missedGames" onclick="this.setAttribute('aria-expanded',this.getAttribute('aria-expanded')!=='true')">Game archive & attendance</button><p class="small muted">Past games are kept here. Check who actually showed up and see your attendance totals.</p><details id="missedGames"><summary>No-show tracking</summary>
 <p class="small muted">Only confirmed players marked as no-shows after completed games count. Two or more are flagged. Players are matched by phone or browser ID.</p>
 <div id="missedList"></div></details><div id="archiveGames"><p class="muted">Log in to load archived games.</p></div></div></div><div id="auditList" class="panel hide" aria-live="polite"></div></div></section><section id="support" class="hide"></section></main>
 <dialog id="loginDialog" aria-labelledby="loginTitle"><button type="button" class="dialog-close" onclick="$('loginDialog').close()" aria-label="Close">×</button><h2 id="loginTitle">Admin</h2><p class="muted">Enter your password to manage games and attendance.</p><form id="loginForm"><label for="adminSecret">Password</label><input id="adminSecret" type="password" autocomplete="current-password" required><p id="loginError" class="dialog-error" role="alert"></p><div class="row"><button type="submit" id="unlockButton">Log in</button></div></form></dialog>
@@ -386,6 +386,15 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
     <p class="small">This split cannot be undone. Saved calendar events and ride offers need updating.</p>
     <div class="admin-actions"><button id="splitConfirm" type="button">Create two one-hour games</button><button id="splitCancel" class="secondary" type="button">Cancel</button></div>
   </div>
+</dialog>
+<dialog id="adminPlayerCard" aria-labelledby="adminPlayerTitle" aria-describedby="adminPlayerTime">
+  <div class="roster-card-head">
+    <button type="button" class="dialog-close" aria-label="Close" autofocus>×</button>
+    <h2 id="adminPlayerTitle">Manage players</h2>
+    <div id="adminPlayerTime"></div>
+    <div id="adminPlayerNotice" role="status"></div>
+  </div>
+  <div id="adminPlayerBody" aria-live="polite"></div>
 </dialog>
 <dialog id="playerRosterCard" aria-labelledby="playerRosterTitle" aria-describedby="playerRosterTime">
   <div class="roster-card-head">
@@ -488,7 +497,7 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
 const $=id=>document.getElementById(id), key='summit-soccer-identity';let identity;try{identity=JSON.parse(localStorage.getItem(key))}catch{}if(!identity?.id||!identity?.secret){identity={id:crypto.randomUUID(),secret:crypto.randomUUID()+crypto.randomUUID(),name:''};localStorage.setItem(key,JSON.stringify(identity))}
 const today=new Date();let sessions=[];const fmtDate=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 let organizerSecret='',editingId=null,registrationId=null,adminSessions=[];
-function toggleOrganizer(){tab($('admin').classList.contains('hide')?'admin':'games')}function tab(name){if(name==='admin'&&!organizerSecret){$('loginError').textContent='';$('loginDialog').showModal();return;}$('message').textContent='';for(const n of ['home','photos','about','games','admin','support'])$(''+n).classList.toggle('hide',n!==name);for(const n of ['home','photos','about','games']){const b=$(n+'Tab');if(name===n)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}document.dispatchEvent(new CustomEvent('pagechange',{detail:name}));if(name==='home'||name==='games')load(true);if(name!=='admin')window.scrollTo(0,0);const cog=$('adminTab');cog.classList.toggle('is-active',name==='admin');cog.setAttribute('aria-pressed',String(name==='admin'));cog.setAttribute('aria-label',name==='admin'?tr('Return to upcoming games'):tr('Open organizer tools'));cog.title=name==='admin'?tr('Back to games'):tr('Organizer tools')}function message(s){$('message').textContent=tr(s);window.scrollTo({top:0,behavior:'smooth'})}function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toggleOrganizer(){tab($('admin').classList.contains('hide')?'admin':'games')}function tab(name){if(name==='admin'&&!organizerSecret){$('loginError').textContent='';$('loginDialog').showModal();return;}$('message').textContent='';for(const n of ['home','photos','about','games','admin','support'])$(''+n).classList.toggle('hide',n!==name);for(const n of ['home','photos','about','games']){const b=$(n+'Tab');if(name===n)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}document.dispatchEvent(new CustomEvent('pagechange',{detail:name}));if(name==='home'||name==='games')load(true);if(name!=='admin')window.scrollTo(0,0);const cog=$('adminTab');cog.classList.toggle('is-active',name==='admin');cog.setAttribute('aria-pressed',String(name==='admin'));cog.setAttribute('aria-label',name==='admin'?tr('Return to upcoming games'):tr('Open organizer tools'));cog.title=name==='admin'?tr('Back to games'):tr('Organizer tools')}function message(s){if($('adminPlayerCard').open){$('adminPlayerNotice').textContent=tr(s);return}$('message').textContent=tr(s);window.scrollTo({top:0,behavior:'smooth'})}function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function api(body){const r=await fetch('/.netlify/functions/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});let j;try{j=await r.json()}catch{throw Error('Backend unavailable (HTTP '+r.status+'). Check Netlify Functions deployment.')}if(j.expired && body.playerSecret===identity.secret)playerProfiles.expire();if(!r.ok)throw Object.assign(Error(tr(j.error)||tr('Request failed')),{status:r.status});return j}
 let loading=null,registering=false;
 let impactData = null;
@@ -648,7 +657,23 @@ function render(){
   syncGameCards($('gameList'),visible.length?scheduleCards(visible):`<div class="panel empty">⚽<h3>${tr('No upcoming games')}</h3><p>${tr('Check back soon for the next pickup game.')}</p></div>`);
   gameDay.refresh(visible);const mineCount=visible.filter(s=>s.myStatus&&s.status==='open'&&!s.ended).length;$('myStats').textContent=tr('My signups')+' · '+mineCount;renderAdminGames();
 }
+const compactAdmin=matchMedia('(max-width:760px)');
 function adminHour(s,archive,paired){
+  if(compactAdmin.matches){
+    const count=archive?s.attendedCount+'/'+s.confirmedCount+' '+tr('attended'):seatCount(s);
+    const total=s.confirmedCount+s.waitlistCount;
+    return `<div class="mobile-admin-hour">
+      ${!archive?gameDay.alertBox(s):''}
+      <strong>${formatGameTime(s.start)} – ${formatGameTime(s.end)}</strong>
+      <div class="small muted">${count}${s.waitlistCount?' · '+s.waitlistCount+' '+tr('waitlisted'):''}</div>
+      <div class="hour-controls">
+        <button type="button" class="secondary" data-manage="${escapeHTML(s.id)}" aria-haspopup="dialog" aria-controls="adminPlayerCard" onclick="togglePlayers(this.dataset.manage,${archive})">${archive?tr('Attendance'):tr('Manage players')+' ('+total+')'} ›</button>
+        ${archive?'':'<details><summary>'+tr('Game actions')+'</summary><div class="admin-actions">'}
+        ${archive?'':`<button class="secondary" onclick="editGame('${s.id}')">${tr('Edit game & alert')}</button>${gameSplit.button(s)}`}
+        <button class="secondary" onclick="editGame('${s.id}',true)">${tr('Duplicate game')}</button>
+        ${archive?'':`<button class="danger" onclick="removeGame('${s.id}')">${tr('Remove')}</button></div></details>`}
+      </div></div>`;
+  }
   const body=archive?`<div class="archive-head"><div><strong>${escapeHTML(s.date)}</strong><p class="small muted" style="margin:5px 0">${escapeHTML(formatGameTime(s.start))}–${escapeHTML(formatGameTime(s.end))} · ${escapeHTML(s.location)}</p></div><span class="pill">${s.attendedCount}/${s.confirmedCount} ${tr('attended')}</span></div><p class="small muted">${s.confirmedCount} ${tr('registered')} · ${s.waitlistCount} ${tr('waitlisted')}</p><button class="secondary" onclick="editGame('${s.id}',true)">${tr('Duplicate game')}</button> <button class="secondary" aria-expanded="false" aria-controls="players-${s.id}" onclick="togglePlayers('${s.id}',true)">${tr('View attendance & players')}</button><div id="players-${s.id}" aria-live="polite"></div>`:`<div>${gameDay.alertBox(s)}<strong>${escapeHTML(s.date)}</strong><p class="small muted" style="margin:5px 0">${escapeHTML(formatGameTime(s.start))}–${escapeHTML(formatGameTime(s.end))} · ${escapeHTML(s.location)} · ${seatCount(s)}</p></div><div class="admin-actions"><button class="secondary" onclick="editGame('${s.id}')">${tr('Edit game & alert')}</button><button class="secondary" onclick="editGame('${s.id}',true)">${tr('Duplicate game')}</button> ${gameSplit.button(s)}<button class="danger" onclick="removeGame('${s.id}')">${tr('Remove')}</button></div><div style="width:100%;margin-top:10px"><button class="secondary" aria-expanded="false" aria-controls="players-${s.id}" onclick="togglePlayers('${s.id}')">${tr('Manage players')} (${s.confirmedCount+s.waitlistCount})</button><div id="players-${s.id}" aria-live="polite"></div></div>`;
   return `<div class="${paired?'admin-hour':'admin-card'} ${archive?'archive-card':'row'}">${body}</div>`;
 }
@@ -671,6 +696,11 @@ function gameSummary(game,other){
 function renderAdminGames(){
   if(managedId && !adminSessions.some(s=>s.id===managedId&&!s.archived))managedId=null;
   $('archiveGamesPanel').classList.toggle('hide',!!managedId);
+  if($('adminPlayerCard').open){
+    const game=adminSessions.find(s=>s.id===$('adminPlayerCard').dataset.session);
+    if(!game)adminPlayerCard.close();
+    else if(playerCardVersion!==JSON.stringify([siteLanguage.locale,game]))managePlayers(game.id);
+  }
   for(const archive of [false,true]){
     const container=$(archive?'archiveGames':'adminGames');
     const games=adminSessions.filter(g=>!!g.archived===archive);
@@ -680,6 +710,10 @@ function renderAdminGames(){
       const other=games.find(s=>s.id===g.secondHourId);
       if(!archive && !managedId)return gameSummary(g,other);
       if(!archive && managedId!==g.id && managedId!==other?.id)return '';
+      if(compactAdmin.matches)return `<section class="compact-game">
+        ${gameHeading(g)}<div class="summary-venue">${escapeHTML(g.location)}</div>
+        ${other?'<strong class="small">'+tr('Game split')+'</strong>':''}
+        ${adminHour(g,archive,!!other)}${other?adminHour(other,archive,true):''}</section>`;
       if(!other)return adminHour(g,archive,false);
       return `<section class="admin-card admin-pair"><strong class="split-label">${tr('Game split')} · ${formatGameTime(g.start)} – ${formatGameTime(other.end)}</strong>
         ${adminHour(g,archive,true)}${adminHour(other,archive,true)}</section>`;
@@ -819,7 +853,42 @@ function syncGameCards(container,html){
   cardMarkup.set(container,html);
   for(const id of refresh)managePlayers(id,container.id==='archiveGames');
 }
+const adminPlayerCard=$('adminPlayerCard'),adminPlayerBody=$('adminPlayerBody');
+let playerCardVersion='';
+function clearAdminCard(){
+  rosterRequests.delete(adminPlayerBody);
+  delete playerRosters[adminPlayerCard.dataset.session];
+  playerCardVersion='';
+  adminPlayerBody.replaceChildren();
+  $('adminPlayerNotice').textContent='';
+}
+adminPlayerCard.querySelector('button').onclick=()=>adminPlayerCard.close();
+adminPlayerCard.addEventListener('click',e=>{
+  if(e.target!==adminPlayerCard)return;
+  const r=adminPlayerCard.getBoundingClientRect();
+  if(e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom)adminPlayerCard.close();
+});
+adminPlayerCard.addEventListener('close',()=>{
+  if(adminPlayerCard.open)return;
+  clearAdminCard();
+  Array.from(document.querySelectorAll('[data-manage]')).find(b=>b.dataset.manage===adminPlayerCard.dataset.session)?.focus({preventScroll:true});
+});
+document.addEventListener('adminlogout',()=>{
+  adminPlayerCard.close();
+  clearAdminCard();
+  $('archiveToggle').setAttribute('aria-expanded','false');
+});
+compactAdmin.addEventListener('change',()=>{
+  adminPlayerCard.close();
+  if(organizerSecret)renderAdminGames();
+});
 function togglePlayers(id,archive=false){
+  if(compactAdmin.matches){
+    if(!organizerSecret)return;
+    adminPlayerCard.dataset.session=id;
+    adminPlayerCard.showModal();
+    return managePlayers(id,archive);
+  }
   const box=$('players-'+id),button=box.previousElementSibling;
   if(button.getAttribute('aria-expanded')==='true'){
     button.setAttribute('aria-expanded','false');
@@ -837,25 +906,55 @@ function agreedRules(player){
   return ` · <a href="/player-policies.html?version=${player.policyVersion}" target="_blank" rel="noopener" title="${escapeHTML(date)}">${tr('Agreed rules ↗')}</a>`;
 }
 async function managePlayers(id,archive=false){
-  const box=$('players-'+id);if(!box)return;
-  if(!organizerSecret || box.previousElementSibling.getAttribute('aria-expanded')!=='true')return;
+  const mobile=adminPlayerCard.open && adminPlayerCard.dataset.session===id;
+  const box=mobile?adminPlayerBody:$('players-'+id);
+  if(!box)return;
+  if(mobile){
+    const game=adminSessions.find(s=>s.id===id);
+    if(!game){adminPlayerCard.close();return}
+    archive=game.archived;
+    playerCardVersion=JSON.stringify([siteLanguage.locale,game]);
+    $('adminPlayerTitle').textContent=tr(archive?'Attendance':'Manage players');
+    const day=new Date(game.date+'T12:00:00').toLocaleDateString(siteLanguage.locale,{weekday:'short',month:'short',day:'numeric'});
+    $('adminPlayerTime').textContent=day+' · '+formatGameTime(game.start)+' – '+formatGameTime(game.end);
+  }
+  if(!organizerSecret || !mobile && box.previousElementSibling.getAttribute('aria-expanded')!=='true')return;
   const request={};
   rosterRequests.set(box,request);
-  const current=()=>box.isConnected && rosterRequests.get(box)===request;
+  const current=()=>box.isConnected && rosterRequests.get(box)===request && (!mobile || adminPlayerCard.open);
   if(!box.childElementCount)box.textContent=tr('Loading players…');
   try{
     const {players}=await api({action:'adminRoster',adminSecret:organizerSecret,sessionId:id});
     if(!current())return;
+    const top=box.scrollTop;
+    const expanded=mobile?Array.from(box.querySelectorAll('details[open]'),d=>d.dataset.player):[];
     box.innerHTML=players.length?'<p class="small muted">'+(archive?tr('Check the players who attended this game. These records are saved.'):tr('Edit player names, remove registrations, or mark attendance.'))+'</p>'+players.map(p=>`<div class="attendance-player"><div class="attendance-name"><strong>${escapeHTML(p.displayName)}</strong> <span class="small muted">(${escapeHTML(tr(p.substitute?'substitute':p.status))})</span><div class="player-contact">${/^\+[1-9]\d{7,14}$/.test(p.phone||'') ? `<a href="tel:${p.phone}">${p.phone}</a>` : tr('No phone on file')}${agreedRules(p)}</div></div><div class="admin-actions">${p.status==='confirmed'?`<select class="attendance-select" aria-label="${tr('Attendance')} · ${escapeHTML(p.displayName)}" onchange="this.disabled=true;setAttendance('${id}',${escapeHTML(JSON.stringify(p.playerId))},this.value)">
 <option value="">${tr('Unmarked')}</option><option value="present" ${p.attended?'selected':''}>${tr('Attended')}</option>
 ${adminSessions.some(g=>g.id===id && g.ended && g.status==='open')||p.noShow?`<option value="missed" ${p.noShow?'selected':''}>${tr('No-show')}</option>`:''}</select>`:''}${archive?'':`${gameSplit.moveButton(id,p)}<button class="secondary" onclick="editPlayer('${id}',${escapeHTML(JSON.stringify(p.playerId))})">${tr('Edit name')}</button><button class="danger" onclick="removePlayer('${id}',${escapeHTML(JSON.stringify(p.playerId))})">${tr('Remove')}</button>`}</div></div>`).join(''):'<p class="muted">'+tr('No players registered.')+'</p>';
+    if(mobile){
+      if(players.length)box.firstElementChild.hidden=true;
+      box.querySelectorAll('.attendance-player').forEach((row,index)=>{
+        const actions=row.querySelector('.admin-actions');
+        const select=actions.querySelector('select');
+        if(select)row.append(select);
+        if(!actions.childElementCount){actions.remove();return}
+        const more=document.createElement('details'),summary=document.createElement('summary');
+        summary.textContent=tr('Player actions');
+        more.dataset.player=players[index].playerId;
+        more.open=expanded.includes(more.dataset.player);
+        more.append(summary,actions);
+        row.append(more);
+      });
+      box.scrollTop=top;
+    }
     playerRosters[id]=players.map(({playerId,name,displayName})=>({playerId,name,displayName}));
   }catch(e){
     if(!current())return;
     if(e.status===403){lockAdmin();return}
     if(box.childElementCount){
       for(const select of box.querySelectorAll('select:disabled'))select.disabled=false;
-      box.querySelector('p').textContent=tr(e.message);
+      if(mobile)$('adminPlayerNotice').textContent=tr(e.message);
+      else box.querySelector('p').textContent=tr(e.message);
     }else box.textContent=tr(e.message);
   }
 }

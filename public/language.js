@@ -642,6 +642,8 @@ const siteLanguage = (() => {
     "My signups": ["Mis inscripciones","Meine Anmeldungen"],
     "Edit": ["Editar","Bearbeiten"],
     "Remove": ["Eliminar","Entfernen"],
+    "Game actions": ["Opciones del partido","Spieloptionen"],
+    "Player actions": ["Opciones del jugador","Spieleroptionen"],
     "Manage players": ["Gestionar jugadores","Spieler verwalten"],
     "No scheduled games. Add your next one above.": ["No hay partidos programados. Agrega uno arriba.","Keine Spiele geplant. Lege oben ein Spiel an."],
     "attended": ["asistieron","anwesend"],
