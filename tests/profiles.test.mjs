@@ -146,7 +146,7 @@ test("admin edits preserve access, prior reviews, attendance and split registrat
   const me=creds(await call("playerSignup",user));
   await call("register",{...game,...me});
   await call("adminAttendance",{...game,...me,adminSecret,attended:true});
-  advance(2*86400000);
+  advance(47*60*60*1000); // 11 hours after the game ends, before archiving.
   assert.ok((await call("submitReview",{...me,sessionId:game.sessionId,rating:5,comment:"Great game!"})).ok);
   await call("create",{adminSecret,date:"2030-02-05",start:"19:00",end:"21:00",capacity:14,location:"Gym"});
   const sessionId=(await call("list")).sessions[0].id;

@@ -55,13 +55,24 @@ function renderMyMoves(games){
 const callQueue=(()=>{
   const box=document.getElementById('callQueue'),list=document.getElementById('calls');
   const count=document.getElementById('callCount');
+  const dialog=document.getElementById('changesCard');
+  document.getElementById('callsTitle').onclick=()=>{
+    dialog.showModal();
+    list.scrollTop=0;
+  };
+  dialog.querySelector('button').onclick=()=>dialog.close();
+  dialog.addEventListener('click',e=>{
+    if(e.target!==dialog)return;
+    const r=dialog.getBoundingClientRect();
+    if(e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom)dialog.close();
+  });
   let last='',version=0;
   function clear(){
-    version++;last='';box.open=false;count.textContent='';box.classList.add('hide');list.replaceChildren();
+    version++;last='';dialog.close();count.textContent='';box.classList.add('hide');list.replaceChildren();
   }
   function unavailable(){
-    clear();
-    if(!organizerSecret)return;
+    if(!organizerSecret){clear();return}
+    version++;last='';
     box.classList.remove('hide');
     count.textContent='!';
     list.textContent=tr('Could not check roster changes. Retrying…');
@@ -107,8 +118,7 @@ const callQueue=(()=>{
     last=key;
     const token=++version;
     box.classList.remove('hide');
-    count.textContent='…';
-    list.textContent=tr('Loading…');
+    if(!list.childElementCount){count.textContent='…';list.textContent=tr('Loading…')}
     try{
       const rows=document.createDocumentFragment();
       const rosters=new Map();
@@ -171,7 +181,9 @@ const callQueue=(()=>{
       }
       if(!rows.childElementCount){clear();return}
       count.textContent=rows.childElementCount;
+      const top=list.scrollTop;
       list.replaceChildren(rows);
+      list.scrollTop=top;
     }catch{if(token===version)unavailable()}
   }
   document.addEventListener('adminlogout',clear);

@@ -223,10 +223,9 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
   <label for="profileSearch">Search by name or phone</label><input type="search" id="profileSearch" autocomplete="off">
   <p role="status" id="profileAdminStatus"></p><div id="profileList"></div>
 </section>
-<details id="callQueue" class="panel hide">
-  <summary id="callsTitle"><span>Roster changes</span><span id="callCount" class="badge"></span></summary>
-  <div id="calls" aria-live="polite"></div>
-</details>
+<div id="callQueue" class="panel hide">
+  <button type="button" id="callsTitle" aria-haspopup="dialog" aria-controls="changesCard"><span>Roster changes</span><span id="callCount" class="badge"></span></button>
+</div>
 <section id="reportsPanel" class="hide">
   <div class="panel">
     <div class="review-head"><h3>Player reviews</h3><button id="reviewExport" type="button" disabled>Download all reviews (CSV)</button></div>
@@ -386,6 +385,13 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
     <p class="small">This split cannot be undone. Saved calendar events and ride offers need updating.</p>
     <div class="admin-actions"><button id="splitConfirm" type="button">Create two one-hour games</button><button id="splitCancel" class="secondary" type="button">Cancel</button></div>
   </div>
+</dialog>
+<dialog id="changesCard" aria-labelledby="changesHeading">
+  <div class="roster-card-head">
+    <button type="button" class="dialog-close" aria-label="Close" autofocus>×</button>
+    <h2 id="changesHeading">Roster changes</h2>
+  </div>
+  <div id="calls" aria-live="polite"></div>
 </dialog>
 <dialog id="adminPlayerCard" aria-labelledby="adminPlayerTitle" aria-describedby="adminPlayerTime">
   <div class="roster-card-head">
@@ -719,7 +725,7 @@ function renderAdminGames(){
         ${adminHour(g,archive,true)}${adminHour(other,archive,true)}</section>`;
     }).join('');
     const back=!archive && managedId?`<button class="secondary" id="backToGames" onclick="manageGame(null)">‹ ${tr('Back to games')}</button>`:'';
-    syncGameCards(container,back+html||'<p class="muted">'+tr(archive?'No archived games yet. Games move here 24 hours after their scheduled end.':'No scheduled games. Add your next one above.')+'</p>');
+    syncGameCards(container,back+html||'<p class="muted">'+tr(archive?'No archived games yet. Games move here 12 hours after their scheduled end.':'No scheduled games. Add your next one above.')+'</p>');
   }
 }
 function signupInfo(id){

@@ -28,7 +28,7 @@ test("only attendees can review, including archived games, and only admin sees p
   await call("adminAttendance",{adminSecret,sessionId,playerId:player.playerId,attended:true});
   const submit=(user,data={})=>call("submitReview",{...user,comment:"Great team!",rating:5,...data});
   assert.equal((await submit(player)).code,403);
-  now+=86400000;
+  now+=22*60*60*1000; // 11 hours after the game ends.
   assert.equal((await submit(noShow)).code,403);
   await call("adminAttendance",{adminSecret,sessionId,playerId:noShow.playerId,attended:false,noShow:true});
   assert.equal((await submit(noShow)).code,403);
