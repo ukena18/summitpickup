@@ -679,3 +679,46 @@ body:has(#adminDrawer[open]){overflow:hidden}
   #home .waiver-card{display:block;padding:18px}
   #home .waiver-card p{font-size:14px;line-height:1.55;margin:9px 0 14px}
 }
+/* Keep the schedule compact and the mobile player list independently scrollable. */
+.mobile-roster{display:none}
+#playerRosterCard{width:min(420px,calc(100% - 32px));padding:0;overflow:hidden}
+#playerRosterCard[open]{display:flex;flex-direction:column;max-height:80dvh}
+body:has(#playerRosterCard[open]){overflow:hidden}
+.roster-card-head{padding:16px 18px}
+#playerRosterTitle{margin:0 0 5px}
+#playerRosterTime{font-size:13px;color:#efbd96}
+#playerRosterCard .dialog-close{width:38px;height:38px;font-size:20px;padding:0}
+#playerRosterBody{overflow:auto;overscroll-behavior:contain}
+#playerRosterBody .roster-players{grid-template-columns:1fr;gap:0}
+#playerRosterBody .roster-person{padding:11px 4px;background:none;border:0;border-radius:0;border-bottom:1px solid #463d38}
+#playerRosterBody .roster-avatar{display:none}
+@media screen and (max-width:760px){
+  #games .schedule-note,#syncStatus.counts-current,#games .signed-up,
+  #gameList .capacity-track,#gameList .availability>span:first-child,
+  #gameList .availability:has(.empty-wait),#gameList .roster,
+  #gameList :is(.game,.split-hour):has(>.mobile-roster)>.row>.seat-count,
+  #gameList .rsvp-prefix,#gameList .hour-badge{display:none}
+  #gamesHeading{margin:12px 0}
+  #gameList{margin-top:12px}
+  #gameList .game{padding:16px;margin-bottom:18px}
+  #gameList .venue-chip{background:none;border:0;padding:0;margin:7px 0;line-height:1.5;font-size:13px}
+  #gameList .split-head{display:grid;grid-template-columns:1fr auto;gap:5px 12px}
+  #gameList .split-head>div:first-child{grid-column:1;min-width:0}
+  #gameList .split-head>button{grid-column:2;grid-row:1 / 3}
+  #gameList .split-label{grid-column:1;grid-row:2;background:none;padding:0;border:none;font-size:12px}
+  #gameList .split-hours{gap:16px;margin-top:16px}
+  #gameList .split-hour{padding:16px 0 0}
+  #gameList .split-hour.assigned-hour{padding:14px;background:#322823;box-shadow:none;border-left:3px solid #efa971;border-radius:8px}
+  #gameList .split-hour .row h3{width:auto;font-size:14px!important}
+  #gameList .split-hour .row{gap:4px 10px}
+  #gameList .forecast{padding:0;border:0;background:none;min-height:30px;font-size:12px}
+  #gameList .forecast strong{font-size:13px}
+  #gameList .availability{font-size:12px;margin:8px 0}
+  #gameList .rsvp-row{margin:12px 0 4px;gap:6px}
+  #gameList .rsvp-row strong{font-size:13px;color:#ffbf91}
+  #gameList .rsvp-row strong::first-letter{text-transform:uppercase}
+  #gameList .rsvp-row .danger{padding:8px 10px;font-size:12px}
+  #gameList .rsvp-tools button{font-size:12px;padding:6px 0}
+  #gameList .mobile-roster{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;background:#ffffff0a;color:#f6e8de;border-radius:8px;padding:10px 12px;margin-top:12px;min-height:42px;font-size:13px;text-align:left}
+  #gameList .mobile-roster span:last-child{font-size:12px;color:#dccac0;font-weight:500;text-align:right}
+}
