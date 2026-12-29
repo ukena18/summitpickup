@@ -763,7 +763,6 @@ body:has(#adminPlayerCard[open]){overflow:hidden}
 #adminPlayerBody .admin-actions a{display:flex;justify-content:center;align-items:center;min-height:38px;color:#ffbf91;font-size:13px}
 #adminPlayerBody summary{width:fit-content}
 @media(min-width:761px){
-  #games .games-layout{max-width:1050px;margin:auto}
   #games .schedule-note,#syncStatus.counts-current,#games .signed-up,
   #gameList .capacity-track,#gameList .availability>span:first-child,
   #gameList .availability:has(.empty-wait),#gameList :is(.game,.split-hour):has(>.roster-trigger)>.row>.seat-count,
