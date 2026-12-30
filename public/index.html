@@ -281,6 +281,12 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
   <div id="supportWorkspace" class="support-layout hide">
     <div>
       <form id="supportEditor" class="panel">
+        <h3>Page wording</h3>
+        <p class="small">Edit each language separately. Clear a field to restore its original wording.</p>
+        <label>Text language<select id="copyLanguage"><option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option></select></label>
+        <div id="copyFields"></div>
+        <label class="extra-toggle"><input type="checkbox" id="supportExtras"> Include fundraising, sponsorship and volunteer sections</label>
+        <fieldset id="extraFields" hidden disabled>
         <h3>Fundraising progress</h3>
         <p class="small muted">Update totals manually in USD. Leave the goal at zero to hide the bar.</p>
         <div class="fund-inputs">
@@ -300,6 +306,7 @@ dialog{background:#272322;border:1px solid #615956;color:#fcece2;box-shadow:0 32
           <label>Year to share<select id="supportYear"><option value="">No public report</option></select></label>
           <p class="small muted">Only totals for the selected year will be shared. Publish again to refresh them.</p>
         </details>
+        </fieldset>
         <div class="support-actions">
           <button id="saveSupport" type="submit">Save draft</button>
           <button id="publishSupport" class="secondary" type="submit">Publish page</button>

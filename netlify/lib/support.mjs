@@ -28,7 +28,22 @@ function validate(input) {
         (logo && !/^data:image\/(?:png|jpeg|webp);base64,[a-zA-Z0-9+/]+=*$/.test(logo))) return null;
     sponsors.push({name,logo});
   }
-  return {goal:input.goal,raised:input.raised,links,sponsors};
+  const page={goal:input.goal,raised:input.raised,links,sponsors};
+  if(input.zelleOnly===true)page.zelleOnly=true;
+  if(input.wording!=null){
+    page.wording={};
+    for(const lang of ['en','es','de']){
+      const copy={};
+      for(const field of ["title","intro","donate","instructions","check","tax","status","receipt","thanks"]){
+        const value=input.wording[lang]?.[field];
+        if(value==null)continue;
+        if(!clean(value,800))return null;
+        copy[field]=value.trim();
+      }
+      if(Object.keys(copy).length)page.wording[lang]=copy;
+    }
+  }
+  return page;
 }
 
 export async function supportRequest(body,{read,save,all,admin,json,annual}) {
@@ -37,10 +52,10 @@ export async function supportRequest(body,{read,save,all,admin,json,annual}) {
     return json({error:"Incorrect admin password."},403);
   const state = await read(key,{draft:null,live:null});
   // The public donation card contains no draft, volunteer or sponsor data.
-  const publicPage=()=>state.hidden ? null : state.live || {zelleOnly:true};
+  const publicPage=()=>state.hidden ? null : state.live?.zelleOnly ? {zelleOnly:true,wording:state.live.wording} : state.live || {zelleOnly:true};
   if (action === "supportPublic") return json({page:publicPage()});
   if (action === "supportVolunteer") {
-    if (!state.live) return json({error:"Support page unavailable."},404);
+    if (!state.live || state.live.zelleOnly) return json({error:"Support page unavailable."},404);
     const name = clean(body.name,80), email = clean(body.email,200).toLowerCase();
     if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !roles.includes(body.role))
       return json({error:"Check your name and email."},400);
@@ -51,7 +66,7 @@ export async function supportRequest(body,{read,save,all,admin,json,annual}) {
   }
   if (action === "supportAdmin") {
     const volunteers = (await all("volunteers/")).filter(v=>v?.email).sort((a,b)=>b.at.localeCompare(a.at));
-    return json({draft:state.draft,published:!!publicPage(),volunteers});
+    return json({draft:state.draft,published:!!publicPage(),extras:!!state.live && !state.live.zelleOnly,volunteers});
   }
   if (action === "supportRemove" && /^[a-f0-9]{64}$/.test(body.id)) {
     await save("volunteers/"+body.id,{removed:true});

@@ -242,6 +242,20 @@ const siteLanguage = (() => {
     "Copy email": ["Copiar correo","E-Mail kopieren"],
     "Copied": ["Copiado","Kopiert"],
     "Before sending, confirm the amount and check that the recipient is": ["Antes de enviar, confirma el monto y verifica que el destinatario sea","Prüfe vor dem Senden den Betrag und den Empfängernamen"],
+    "Page wording": ["Texto de la página","Seitentexte"],
+    "Edit each language separately. Clear a field to restore its original wording.": ["Edita cada idioma por separado. Borra el contenido de un campo para restaurar el texto original.","Bearbeite jede Sprache einzeln. Leere ein Feld, um den ursprünglichen Text wiederherzustellen."],
+    "Text language": ["Idioma del texto","Textsprache"],
+    "Include fundraising, sponsorship and volunteer sections": ["Incluir recaudación, patrocinios y voluntariado","Spendenaktionen, Sponsoring und Ehrenamt anzeigen"],
+    "Publish the donation page without the optional sections?": ["¿Publicar la página de donaciones sin las secciones opcionales?","Spendenseite ohne zusätzliche Abschnitte veröffentlichen?"],
+    "Headline": ["Título","Überschrift"],
+    "Introduction": ["Introducción","Einleitung"],
+    "Donation heading": ["Título de donación","Spendenüberschrift"],
+    "Payment instructions": ["Instrucciones de pago","Zahlungshinweise"],
+    "Reminder before the recipient name": ["Aviso antes del nombre del destinatario","Hinweis vor dem Empfängernamen"],
+    "Tax heading": ["Título fiscal","Steuerüberschrift"],
+    "Tax information": ["Información fiscal","Steuerinformationen"],
+    "Receipt instructions": ["Cómo pedir un recibo","Hinweis zur Spendenquittung"],
+    "Thank-you message": ["Agradecimiento","Dankeswort"],
     "Tax-deductible donations": ["Donaciones deducibles de impuestos","Steuerlich absetzbare Spenden"],
     "Summit Pickup Footy is an IRS-recognized 501(c)(3) public charity. Contributions are tax-deductible to the extent permitted by U.S. law.": ["Summit Pickup Footy es una organización benéfica pública reconocida por el IRS según la sección 501(c)(3). Las donaciones son deducibles de impuestos en la medida permitida por la ley de EE. UU.","Summit Pickup Footy ist vom IRS als gemeinnützige Organisation nach 501(c)(3) anerkannt. Spenden sind im Rahmen des US-Steuerrechts absetzbar."],
     "Legal name": ["Nombre legal","Offizieller Name"],
@@ -754,8 +768,9 @@ const siteLanguage = (() => {
   let lang = 'en';
   try { lang = localStorage.getItem('footy-language') || lang; } catch {}
   if (!['en','es','de'].includes(lang)) lang = 'en';
-  const translate = text => lang === 'en' ? text : translations[text]?.[lang === 'es' ? 0 : 1] ?? text;
+  const inLanguage = (text,language) => language === 'en' ? text : translations[text]?.[language === 'es' ? 0 : 1] ?? text;
 
+  const translate = text => inLanguage(text,lang);
   // Capture only the original, static markup before game data is inserted.
   const bindings = new WeakMap();
   function bind(root) {
@@ -795,6 +810,6 @@ const siteLanguage = (() => {
     applyLanguage();
     document.dispatchEvent(new Event('languagechange'));
   });
-  return {translate, bind, get locale(){return {en:'en-US',es:'es-US',de:'de-DE'}[lang]}};
+  return {translate, inLanguage, bind, get locale(){return {en:'en-US',es:'es-US',de:'de-DE'}[lang]}};
 })();
 const tr = siteLanguage.translate;

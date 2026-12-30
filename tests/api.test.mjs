@@ -418,6 +418,17 @@ test("support drafts, live snapshots, annual totals and volunteer privacy",async
   assert.equal((await save("supportSave",page)).published,true);
   assert.deepEqual(await live(),{zelleOnly:true});
   assert.equal((await call(volunteer)).status,404);
+  const wording={en:{title:"Free soccer"},es:{title:"Fútbol gratis"}};
+  const simple={...page,zelleOnly:true,wording};
+  assert.equal((await save("supportSave",{...simple,wording:{en:{title:"x".repeat(801)}}})).status,400);
+  await save("supportSave",simple);
+  assert.deepEqual(await live(),{zelleOnly:true});
+  assert.deepEqual((await call({action:"supportAdmin",adminSecret})).draft.wording,wording);
+  await save("supportPublish",simple);
+  assert.deepEqual(await live(),{zelleOnly:true,wording});
+  assert.equal((await call(volunteer)).status,404);
+  await save("supportSave",{...simple,wording:{}});
+  assert.deepEqual((await live()).wording,wording);
   assert.equal((await save("supportPublish",page)).published,true);
   assert.equal((await live()).report.minutes,90);
   assert.equal((await call(volunteer)).ok,true);
