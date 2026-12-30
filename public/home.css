@@ -811,8 +811,13 @@ body:has(#adminPlayerCard[open]){overflow:hidden}
 .gift-address button{padding:9px 12px;font-size:13px}
 .gift-check{border-left:3px solid #eca675;padding:4px 0 4px 14px}
 .gift-check strong{color:#fff1e7;white-space:normal}
-.donation-card .gift-receipt{border-top:1px solid #53463d;padding-top:16px;margin:22px 0 0;font-size:14px}
-.gift-receipt a{white-space:nowrap;color:#ffc598}
+.gift-tax{grid-column:1/-1;border-top:1px solid #584a42;padding-top:22px;font-size:14px;line-height:1.55}
+.gift-tax h2{margin:0;font-size:1.25em;color:#ffc598}
+.gift-tax dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:12px;background:#1d1917;padding:16px;border-radius:12px}
+.gift-tax dt{font-size:13px;color:#dacec6}
+.gift-tax dd{font-weight:700;margin:2px 0 0}
+.gift-tax a{color:#ffc598}
+.gift-tax a[href^="tel"]{white-space:nowrap}
 @media(max-width:760px){
   #support .donation-card{grid-template-columns:1fr;grid-template-areas:"intro" "code" "steps";gap:18px;padding:18px;font-size:14px}
   .gift-code{width:min(220px,100%);justify-self:center}

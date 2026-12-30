@@ -53,7 +53,19 @@
         <p>${tr('Scan the code in your banking app or use this email address.')}</p>
         <div class="gift-address"><strong>ukena18@gmail.com</strong><button type="button" data-copy-zelle>${tr('Copy email')}</button></div>
         <p class="gift-check">${tr('Before sending, confirm the amount and check that the recipient is')} <strong>SUMMIT PICKUP FOOTY</strong>.</p>
-        <p class="gift-receipt">${tr('Your donation may be tax deductible. For a receipt or questions about eligibility, contact Josh.')} <a href="tel:+18142411950">(814) 241-1950</a></p>
+      </div>
+      <div class="gift-tax">
+        <h2>${tr('Tax-deductible donations')}</h2>
+        <p>${tr('Summit Pickup Footy is an IRS-recognized 501(c)(3) public charity. Contributions are tax-deductible to the extent permitted by U.S. law.')}</p>
+        <dl>
+          <div><dt>${tr('Legal name')}</dt><dd>Summit Pickup Footy</dd></div>
+          <div><dt>${tr('Federal EIN')}</dt><dd>43-3219744</dd></div>
+          <div><dt>${tr('Public charity classification')}</dt><dd>170(b)(1)(A)(vi)</dd></div>
+          <div><dt>${tr('Exempt since')}</dt><dd><time datetime="2026-11-30">${tr('November 30, 2026')}</time></dd></div>
+        </dl>
+        <p>${tr('Contact Josh for a donation receipt or a copy of our IRS determination letter.')} <a href="tel:+18142411950">(814) 241-1950</a></p>
+        <a href="https://www.irs.gov/charities-non-profits/search-for-tax-exempt-organizations" target="_blank" rel="noopener">${tr('Search IRS records by EIN')} ↗</a>
+        <p><em>${tr('Thank you for helping people in Summit County stay active, make friends and feel less alone. These connections support mental well-being.')}</em></p>
       </div>
     </section>`;
   }
