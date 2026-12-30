@@ -35,7 +35,30 @@
       <p>${tr('Games with attendance recorded')} · ${r.tracked} / ${r.games}</p>
       <button class="secondary" type="button" data-print>${tr('Print or save PDF')}</button></section>`;
   }
+  function donationCard(){
+    return `<section class="panel donation-card">
+      <div class="gift-intro">
+        <span class="home-eyebrow">${tr('Support Us')}</span>
+        <h1>${tr('Help us keep soccer free in Summit County.')}</h1>
+        <p>${tr('Every contribution helps cover field rentals, equipment and community programs.')}</p>
+      </div>
+      <div class="gift-code">
+        <a href="/branding/summit-zelle.jpeg" target="_blank" rel="noopener" aria-label="${tr('Open Zelle QR code')}">
+          <img src="/branding/summit-zelle.jpeg" alt="Zelle · SUMMIT PICKUP FOOTY">
+        </a>
+        <span>${tr('Open Zelle QR code')} ↗</span>
+      </div>
+      <div class="gift-steps">
+        <h2>${tr('Donate with Zelle')}</h2>
+        <p>${tr('Scan the code in your banking app or use this email address.')}</p>
+        <div class="gift-address"><strong>ukena18@gmail.com</strong><button type="button" data-copy-zelle>${tr('Copy email')}</button></div>
+        <p class="gift-check">${tr('Before sending, confirm the amount and check that the recipient is')} <strong>SUMMIT PICKUP FOOTY</strong>.</p>
+        <p class="gift-receipt">${tr('Your donation may be tax deductible. For a receipt or questions about eligibility, contact Josh.')} <a href="tel:+18142411950">(814) 241-1950</a></p>
+      </div>
+    </section>`;
+  }
   function draw(target,page,preview){
+    if(page.zelleOnly){target.innerHTML=donationCard();return}
     const buttons = keys => keys.map(key=>{
       const url=page.links[key],label=tr(options[key]);
       if(!url)return preview?`<button disabled>${label}</button>`:'';
@@ -205,20 +228,37 @@
     for(const id of ['supportMessage','supportVisibility','supportLinks','sponsorRows','supportPreview','volunteerInbox','supportFeedback','supportYear'])$(id).replaceChildren();
     show('supportShare',false);
   });
+  $('support').addEventListener('click',async e=>{
+    const button=e.target.closest('[data-copy-zelle]');
+    if(!button)return;
+    const email=button.previousElementSibling;
+    try{
+      await navigator.clipboard.writeText(email.textContent);
+      button.textContent=tr('Copied');
+    }catch{
+      const range=document.createRange();
+      range.selectNodeContents(email);
+      const selection=window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      button.textContent=tr('Copy email');
+    }
+  });
   let publicRequest=0;
   async function publicPage(){
     const request=++publicRequest;
     let next;
-    try{next=(await api({action:'supportPublic'})).page}catch{next=null}
+    try{next=(await api({action:'supportPublic'})).page}catch{return}
     if(request!==publicRequest)return;
     if(JSON.stringify(next)===JSON.stringify(live))return;
     live=next;
     show('visitSupport',!!live);
+    show('supportTab',!!live);
     if(live)draw($('support'),live,false);
-    else $('support').replaceChildren();
+    else { $('support').replaceChildren(); if(!$('support').classList.contains('hide'))tab('home'); }
   }
   document.addEventListener('pagechange',e=>{
     if(e.detail==='about'||e.detail==='support')publicPage();
   });
-  if(location.hash==='#support')publicPage().then(()=>{if(live)tab('support')});
+  publicPage().then(()=>{if(live && location.hash==='#support')tab('support')});
 })();

@@ -414,8 +414,9 @@ test("support drafts, live snapshots, annual totals and volunteer privacy",async
   const save=(action,page)=>call({action,page,adminSecret});
   assert.equal((await save("supportSave",{...page,links:{once:"javascript:void(0)"}})).status,400);
   assert.equal((await save("supportSave",{...page,sponsors:[{name:"X",logo:"data:text/html,test"}]})).status,400);
-  assert.equal((await save("supportSave",page)).published,false);
-  assert.equal(await live(),null);
+  assert.deepEqual(await live(),{zelleOnly:true});
+  assert.equal((await save("supportSave",page)).published,true);
+  assert.deepEqual(await live(),{zelleOnly:true});
   assert.equal((await call(volunteer)).status,404);
   assert.equal((await save("supportPublish",page)).published,true);
   assert.equal((await live()).report.minutes,90);

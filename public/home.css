@@ -795,3 +795,29 @@ body:has(#adminPlayerCard[open]){overflow:hidden}
   #adminPlayerBody summary{padding:10px 12px;border-radius:9px;background:#413b39}
   #adminPlayerBody .admin-actions{margin-top:10px;grid-template-columns:repeat(3,1fr)}
 }
+
+/* Public giving page */
+#support .donation-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,34%);grid-template-areas:"intro code" "steps code";gap:24px 48px;padding:clamp(22px,4vw,54px);background:linear-gradient(125deg,#30261f,#211e1c)}
+.gift-intro{grid-area:intro}
+.gift-intro h1{font-size:clamp(28px,3vw,42px);line-height:1.12;letter-spacing:-.035em;margin:10px 0 16px}
+.donation-card p{color:#dacec6;margin:8px 0;line-height:1.55}
+.gift-steps{grid-area:steps}
+.gift-steps h2{font-size:20px;margin:0}
+.gift-code{grid-area:code;align-self:center;text-align:center;color:#ffc598;font-size:13px}
+.gift-code a{display:block;overflow:hidden;position:relative;aspect-ratio:1;border-radius:14px;background:white;margin:0 auto 10px;max-width:300px}
+.gift-code img{position:absolute;max-width:none;width:260%;height:auto;left:-80%;top:-102%}
+.gift-address{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0}
+.gift-address strong{user-select:all}
+.gift-address button{padding:9px 12px;font-size:13px}
+.gift-check{border-left:3px solid #eca675;padding:4px 0 4px 14px}
+.gift-check strong{color:#fff1e7;white-space:normal}
+.donation-card .gift-receipt{border-top:1px solid #53463d;padding-top:16px;margin:22px 0 0;font-size:14px}
+.gift-receipt a{white-space:nowrap;color:#ffc598}
+@media(max-width:760px){
+  #support .donation-card{grid-template-columns:1fr;grid-template-areas:"intro" "code" "steps";gap:18px;padding:18px;font-size:14px}
+  .gift-code{width:min(220px,100%);justify-self:center}
+  .gift-intro h1{letter-spacing:normal;margin:6px 0}
+  .gift-address{gap:8px}
+  .home-nav:has(#supportTab:not(.hide)){display:flex;gap:2px;flex-wrap:nowrap;width:100%}
+  .home-nav:has(#supportTab:not(.hide)) button{flex:1 1 auto;min-width:0;padding:6px 3px;font-size:12px}
+}

@@ -36,7 +36,9 @@ export async function supportRequest(body,{read,save,all,admin,json,annual}) {
   if (action !== "supportPublic" && action !== "supportVolunteer" && !admin)
     return json({error:"Incorrect admin password."},403);
   const state = await read(key,{draft:null,live:null});
-  if (action === "supportPublic") return json({page:state.live});
+  // The public donation card contains no draft, volunteer or sponsor data.
+  const publicPage=()=>state.hidden ? null : state.live || {zelleOnly:true};
+  if (action === "supportPublic") return json({page:publicPage()});
   if (action === "supportVolunteer") {
     if (!state.live) return json({error:"Support page unavailable."},404);
     const name = clean(body.name,80), email = clean(body.email,200).toLowerCase();
@@ -49,7 +51,7 @@ export async function supportRequest(body,{read,save,all,admin,json,annual}) {
   }
   if (action === "supportAdmin") {
     const volunteers = (await all("volunteers/")).filter(v=>v?.email).sort((a,b)=>b.at.localeCompare(a.at));
-    return json({draft:state.draft,published:!!state.live,volunteers});
+    return json({draft:state.draft,published:!!publicPage(),volunteers});
   }
   if (action === "supportRemove" && /^[a-f0-9]{64}$/.test(body.id)) {
     await save("volunteers/"+body.id,{removed:true});
@@ -57,6 +59,7 @@ export async function supportRequest(body,{read,save,all,admin,json,annual}) {
   }
   if (action === "supportHide") {
     state.live = null;
+    state.hidden = true;
   } else if (action === "supportSave" || action === "supportPublish") {
     const page = validate(body.page);
     if (!page) return json({error:"Check amounts, secure links and sponsor logos."},400);
@@ -68,8 +71,8 @@ export async function supportRequest(body,{read,save,all,admin,json,annual}) {
       page.report = {year,games,minutes,visits,tracked,unique};
     }
     state.draft = page;
-    if (action === "supportPublish") state.live = page;
+    if (action === "supportPublish") { state.live = page; state.hidden = false; }
   } else return json({error:"Unknown action."},400);
   await save(key,state);
-  return json({draft:state.draft,published:!!state.live});
+  return json({draft:state.draft,published:!!publicPage()});
 }
